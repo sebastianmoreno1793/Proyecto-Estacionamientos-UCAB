@@ -40,6 +40,8 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 |---|---|---|
 | [1.1](#hu-11--crear-cuenta-con-el-correo-institucional) Crear cuenta con el correo institucional | Samuel | [#1](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/1) |
 | [2.1](#hu-21--registrar-mis-vehículos) Registrar mis vehículos | Samuel | [#14](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/14) |
+| [2.3](#hu-23--registrar-mis-nrc-horario-automático) Registrar mis NRC (horario automático) | Samuel | [#16](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/16) |
+| [2.4](#hu-24--elegir-edificio-y-aula-de-cada-nrc) Elegir edificio y aula de cada NRC | Samuel | [#17](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/17) |
 | [3.1](#hu-31--recibir-avisos-de-entrada-y-salida) Recibir avisos de entrada y salida | Aaron | [#3](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/3) |
 | [3.2](#hu-32--simular-sensores-y-placas) Simular sensores y placas | Aaron | [#4](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/4) |
 | [4.1](#hu-41--actualizar-el-aforo-con-cada-entrada-o-salida) Actualizar el aforo con cada entrada o salida | Aaron | [#5](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/5) |
@@ -125,6 +127,55 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | Pruebas de aceptación | [criterios_sprint1.test.js](../back/pruebas/aceptacion/criterios_sprint1.test.js#L2) | Prueba el criterio de aceptación de Mis vehículos |
 
 **Qué hace.** En Perfil, el usuario registra uno o varios vehículos. `VehiculoValidador` (front) revisa la placa (6 o 7 letras y números) y los datos; el back guarda la placa normalizada (`Placa`, la misma que usa la garita) y no deja repetirla (`VehiculoServicio`). Cada quien ve solo los suyos.
+
+---
+
+## HU 2.3 · Registrar mis NRC (horario automático)
+
+**Responsable:** Samuel · **Issue:** [#16](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/16) · **Etiqueta:** `@HU-2.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/nrc/route.js#L1) | Consulta el catálogo semilla de Ingeniería (`GET /api/nrc` y `?codigo=`) |
+| Ruta (API) | [route.js](../front/app/api/mis-nrc/route.js#L1) | Lista (`GET`) y registra (`POST`) los NRC del usuario en `/api/mis-nrc` |
+| Front · vista | [FormularioNrc.js](../front/vistas/perfil/FormularioNrc.js#L1) | Formulario plegable en Perfil con vista previa automática del horario |
+| Front · vista | [PantallaPerfil.js](../front/vistas/perfil/PantallaPerfil.js#L4) | Sección «Mis materias (NRC · Ingeniería)» dentro de Perfil |
+| Front · controlador | [NrcControlador.js](../front/controladores/NrcControlador.js#L1) | Valida formato del NRC, consulta catálogo y registra vía `fetch` |
+| Front · validador | [NrcValidador.js](../front/validadores/NrcValidador.js#L1) | Valida código NRC de 5 dígitos y ubicación opcional conjunta |
+| Front · servicio | [NrcServicio.js](../front/servicios/NrcServicio.js#L1) | Pide el catálogo de Ingeniería y registra/lista los NRC (`fetch`) |
+| Front · DTO | [NrcDTO.js](../front/dto/NrcDTO.js#L1) | Datos enviados al registrar o actualizar un NRC |
+| Back · controlador | [NrcControlador.js](../back/logica/controladores/NrcControlador.js#L1) | Expone `/api/nrc` y `/api/mis-nrc` con verificación de sesión |
+| Back · servicio | [NrcServicio.js](../back/logica/servicios/NrcServicio.js#L1) | Valida existencia en catálogo de Ingeniería, duplicado y choque de horario |
+| Back · DTO | [NrcDTO.js](../back/logica/dto/NrcDTO.js#L1) | Datos de catálogo e inscripciones NRC |
+| Back · modelo | [MateriaNrc.js](../back/logica/modelos/MateriaNrc.js#L1) | Materia de Ingeniería con bloques horarios y detección de solapamientos |
+| Back · modelo | [InscripcionNrc.js](../back/logica/modelos/InscripcionNrc.js#L1) | NRC registrado a nombre del usuario con horario automático |
+| Back · repositorio | [CatalogoNrcRepositorio.js](../back/datos/repositorios/CatalogoNrcRepositorio.js#L1) | Lee el catálogo semilla de la Escuela de Ingeniería |
+| Back · repositorio | [NrcRepositorio.js](../back/datos/repositorios/NrcRepositorio.js#L1) | Guarda los NRC inscritos por cada usuario |
+| Back · datos | [nrc_ingenieria.js](../back/datos/basedatos/datos_iniciales/nrc_ingenieria.js#L1) | Catálogo semilla de NRC de la Escuela de Ingeniería (Restricción 6) |
+| Pruebas (front) | [NrcValidador.test.js](../front/pruebas/validadores/NrcValidador.test.js#L1) | Prueba validación de NRC (5 dígitos) y ubicación |
+| Pruebas (front) | [NrcControlador.test.js](../front/pruebas/controladores/NrcControlador.test.js#L1) | Prueba registro y asignación de ubicación en `NrcControlador` |
+| Pruebas de unidad | [NrcServicio.test.js](../back/pruebas/unidad/NrcServicio.test.js#L1) | Prueba catálogo, horario automático, duplicados, choques y ubicación |
+| Pruebas de integración | [nrc.test.js](../back/pruebas/integracion/nrc.test.js#L1) | Prueba `GET /api/nrc` y `GET/POST/PATCH/DELETE /api/mis-nrc` |
+
+**Qué hace.** En Perfil, al ingresar un código NRC de 5 dígitos, el sistema consulta el catálogo semilla de Ingeniería (`GET /api/nrc`) y muestra/carga automáticamente la materia y sus bloques horarios. El back impide repetir el mismo NRC o inscribir dos materias con choque de horario (`409`).
+
+---
+
+## HU 2.4 · Elegir edificio y aula de cada NRC
+
+**Responsable:** Samuel · **Issue:** [#17](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/17) · **Etiqueta:** `@HU-2.4`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/mis-nrc/[nrc]/route.js#L1) | Asigna edificio/aula (`PATCH`) o quita (`DELETE`) un NRC en `/api/mis-nrc/:nrc` |
+| Front · vista | [TarjetaNrc.js](../front/vistas/perfil/TarjetaNrc.js#L1) | Tarjeta por NRC con selector de edificio (`GET /api/edificios`), aula y botón Quitar |
+| Front · vista | [PantallaPerfil.js](../front/vistas/perfil/PantallaPerfil.js#L5) | Carga el catálogo de edificios para asignarlos a cada NRC |
+| Front · validador | [UbicacionNrcValidador.js](../front/validadores/UbicacionNrcValidador.js#L1) | Exige seleccionar edificio de la lista y escribir el aula (máx. 20 caracteres) |
+| Back · controlador | [NrcControlador.js](../back/logica/controladores/NrcControlador.js#L2) | Atiende `PATCH` y `DELETE /api/mis-nrc/:nrc` verificando sesión |
+| Back · servicio | [NrcServicio.js](../back/logica/servicios/NrcServicio.js#L2) | Verifica que el NRC sea del usuario y que el edificio exista en `EdificioRepositorio` |
+| Back · modelo | [InscripcionNrc.js](../back/logica/modelos/InscripcionNrc.js#L2) | Valida el aula y enlaza `edificioId` + `edificioNombre` |
+
+**Qué hace.** Sobre cada NRC inscrito en Perfil, el usuario elige el edificio desde la lista real del catálogo UCAB (`EdificioControlador` / HU 6.1) e indica el aula (`PATCH /api/mis-nrc/:nrc`), o puede quitar el NRC (`DELETE`).
 
 ---
 

@@ -3,11 +3,13 @@
 // aquí su controlador. Vive en globalThis para que sobreviva a las recargas de `next dev`.
 // Las pruebas automáticas crean su propia Fábrica con `new Fabrica()`.
 import { AvisoRechazadoRepositorio } from "./datos/repositorios/AvisoRechazadoRepositorio.js";
+import { CatalogoNrcRepositorio } from "./datos/repositorios/CatalogoNrcRepositorio.js";
 import { EdificioRepositorio } from "./datos/repositorios/EdificioRepositorio.js";
 import { EstacionamientoRepositorio } from "./datos/repositorios/EstacionamientoRepositorio.js";
 import { IncidenciaRepositorio } from "./datos/repositorios/IncidenciaRepositorio.js";
 import { LecturaDePlacaRepositorio } from "./datos/repositorios/LecturaDePlacaRepositorio.js";
 import { MovimientoRepositorio } from "./datos/repositorios/MovimientoRepositorio.js";
+import { NrcRepositorio } from "./datos/repositorios/NrcRepositorio.js";
 import { SesionRepositorio } from "./datos/repositorios/SesionRepositorio.js";
 import { UsuarioRepositorio } from "./datos/repositorios/UsuarioRepositorio.js";
 import { VehiculoRepositorio } from "./datos/repositorios/VehiculoRepositorio.js";
@@ -22,6 +24,7 @@ import { EstacionamientoServicio } from "./logica/servicios/EstacionamientoServi
 import { EventosEnVivoServicio } from "./logica/servicios/EventosEnVivoServicio.js";
 import { GaritaServicio } from "./logica/servicios/GaritaServicio.js";
 import { IncidenciaServicio } from "./logica/servicios/IncidenciaServicio.js";
+import { NrcServicio } from "./logica/servicios/NrcServicio.js";
 import { PruebasServicio } from "./logica/servicios/PruebasServicio.js";
 import { SugerenciaServicio } from "./logica/servicios/SugerenciaServicio.js";
 import { VehiculoServicio } from "./logica/servicios/VehiculoServicio.js";
@@ -32,6 +35,7 @@ import { EstacionamientoControlador } from "./logica/controladores/Estacionamien
 import { EventoControlador } from "./logica/controladores/EventoControlador.js";
 import { GaritaControlador } from "./logica/controladores/GaritaControlador.js";
 import { IncidenciaControlador } from "./logica/controladores/IncidenciaControlador.js";
+import { NrcControlador } from "./logica/controladores/NrcControlador.js";
 import { PruebasControlador } from "./logica/controladores/PruebasControlador.js";
 import { SugerenciaControlador } from "./logica/controladores/SugerenciaControlador.js";
 import { VehiculoControlador } from "./logica/controladores/VehiculoControlador.js";
@@ -52,9 +56,11 @@ export class Fabrica {
       lecturaDePlacaRepositorio: new LecturaDePlacaRepositorio(),
       incidenciaRepositorio: new IncidenciaRepositorio(),
       edificioRepositorio: new EdificioRepositorio(),
+      catalogoNrcRepositorio: new CatalogoNrcRepositorio(),
       usuarioRepositorio: new UsuarioRepositorio(),
       sesionRepositorio: new SesionRepositorio(),
       vehiculoRepositorio: new VehiculoRepositorio(),
+      nrcRepositorio: new NrcRepositorio(),
     };
     const eventos = new EventosEnVivoServicio();
 
@@ -72,6 +78,7 @@ export class Fabrica {
       estacionamientoServicio,
       garitaServicio: new GaritaServicio({ ...repositorios, eventos }),
       incidenciaServicio: new IncidenciaServicio({ ...repositorios, eventos }),
+      nrcServicio: new NrcServicio(repositorios),
       pruebasServicio: new PruebasServicio({ ...repositorios, estacionamientoServicio, filtroDeAvisos, monitorDeSensores, eventos }),
       sugerenciaServicio: new SugerenciaServicio(repositorios),
       vehiculoServicio: new VehiculoServicio(repositorios),
@@ -92,6 +99,7 @@ export class Fabrica {
     this.eventoControlador = new EventoControlador(piezas);
     this.garitaControlador = new GaritaControlador(piezas);
     this.incidenciaControlador = new IncidenciaControlador(piezas);
+    this.nrcControlador = new NrcControlador(piezas);
     this.pruebasControlador = new PruebasControlador(piezas);
     this.sugerenciaControlador = new SugerenciaControlador(piezas);
     this.vehiculoControlador = new VehiculoControlador(piezas);

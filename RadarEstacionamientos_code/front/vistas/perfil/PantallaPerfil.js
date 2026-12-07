@@ -1,35 +1,50 @@
 "use client";
 // @PANTALLA Perfil (/perfil) — mis vehículos, notificaciones, Administrar y el botón «Salir»
 // @HU-2.1 Registrar mis vehículos · Samuel — Sección «Mis vehículos» dentro de Perfil
+// @HU-2.3 Registrar mis NRC (horario automático) · Samuel — Sección «Mis NRC» dentro de Perfil
+// @HU-2.4 Elegir edificio y aula de cada NRC · Samuel — Selector de edificio y aula por cada NRC en Perfil
 // @HU-8.1 Activar las notificaciones · Manuel — Interruptor de notificaciones en Perfil
 // @HU-1.1 Crear cuenta con el correo institucional · Samuel — Botón «Salir» en Perfil para cerrar la sesión
 // Vista «interfaz» · Perfil (D-007 v2): Mis vehículos (HU 2.1, solo el dueño ve sus placas),
-// Notificaciones (HU 8.1), el enlace Administrar solo para el administrador y el botón Salir (HU 1.1).
-// Los datos los piden CuentaControlador y VehiculoControlador (fetch).
+// Mis NRC (HU 2.3 y HU 2.4), Notificaciones (HU 8.1), el enlace Administrar y Salir (HU 1.1).
+// Los datos los piden CuentaControlador, VehiculoControlador, NrcControlador y EdificioControlador (fetch).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CuentaControlador } from "@/controladores/CuentaControlador";
+import { EdificioControlador } from "@/controladores/EdificioControlador";
+import { NrcControlador } from "@/controladores/NrcControlador";
 import { VehiculoControlador } from "@/controladores/VehiculoControlador";
 import { Icono } from "@/vistas/comunes/Iconos";
 import Notificaciones from "@/vistas/notificaciones/Notificaciones";
+import FormularioNrc from "@/vistas/perfil/FormularioNrc";
 import FormularioVehiculo from "@/vistas/perfil/FormularioVehiculo";
+import TarjetaNrc from "@/vistas/perfil/TarjetaNrc";
 
 export default function PantallaPerfil() {
   const navegador = useRouter();
   const cuenta = useMemo(() => new CuentaControlador({ navegador }), [navegador]);
   const vehiculos = useMemo(() => new VehiculoControlador(), []);
+  const nrcCtrl = useMemo(() => new NrcControlador(), []);
+  const edificioCtrl = useMemo(() => new EdificioControlador(), []);
   const [usuario, setUsuario] = useState(null);
   const [lista, setLista] = useState(null);
+  const [misNrc, setMisNrc] = useState(null);
+  const [catalogoNrc, setCatalogoNrc] = useState([]);
+  const [edificios, setEdificios] = useState([]);
 
   const cargarVehiculos = useCallback(() => vehiculos.listar().then(setLista), [vehiculos]);
+  const cargarNrc = useCallback(() => nrcCtrl.listar().then(setMisNrc), [nrcCtrl]);
 
   useEffect(() => {
     cuenta.sesion().then(setUsuario);
     cargarVehiculos();
-  }, [cuenta, cargarVehiculos]);
+    cargarNrc();
+    nrcCtrl.catalogo().then(setCatalogoNrc);
+    edificioCtrl.listar().then(setEdificios);
+  }, [cuenta, cargarVehiculos, cargarNrc, nrcCtrl, edificioCtrl]);
 
-  if (!usuario || !lista) return <main className="pantalla"><p className="suave">Cargando…</p></main>;
+  if (!usuario || !lista || !misNrc) return <main className="pantalla"><p className="suave">Cargando…</p></main>;
 
   return (
     <main className="pantalla">
@@ -47,9 +62,9 @@ export default function PantallaPerfil() {
         </div>
       </div>
 
-      {/* Teléfono: una columna. Computador: vehículos a la izquierda; notificaciones y cuenta a la derecha. */}
+      {/* Teléfono: una columna. Computador: vehículos y NRC a la izquierda; notificaciones y cuenta a la derecha. */}
       <div className="perfil-rejilla">
-        <div>
+        <div className="pantalla" style={{ padding: 0, gap: 20 }}>
           <section className="pantalla" style={{ padding: 0, gap: 10 }} aria-labelledby="titulo-vehiculos">
             <h2 id="titulo-vehiculos" className="suave" style={{ margin: 0, fontWeight: 600 }}>
               Mis vehículos
@@ -68,6 +83,21 @@ export default function PantallaPerfil() {
               </div>
             ))}
             <FormularioVehiculo abierto={lista.length === 0} alRegistrar={cargarVehiculos} />
+          </section>
+
+          <section className="pantalla" style={{ padding: 0, gap: 10 }} aria-labelledby="titulo-nrc">
+            <h2 id="titulo-nrc" className="suave" style={{ margin: 0, fontWeight: 600 }}>
+              Mis materias (NRC · Ingeniería)
+            </h2>
+            {misNrc.map((item) => (
+              <TarjetaNrc key={item.id} item={item} edificios={edificios} alCambiar={cargarNrc} />
+            ))}
+            <FormularioNrc
+              abierto={misNrc.length === 0}
+              catalogo={catalogoNrc}
+              edificios={edificios}
+              alRegistrar={cargarNrc}
+            />
           </section>
         </div>
         <div>

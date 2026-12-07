@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { CAPACIDAD_DE_EJEMPLO } from "../../datos/basedatos/datos_iniciales/capacidad_inicial.js";
 import { EDIFICIOS } from "../../datos/basedatos/datos_iniciales/edificios.js";
 import { CENTRO_CAMPUS, ESTACIONAMIENTOS } from "../../datos/basedatos/datos_iniciales/estacionamientos.js";
+import { CATALOGO_NRC_INGENIERIA } from "../../datos/basedatos/datos_iniciales/nrc_ingenieria.js";
 import { Estacionamiento } from "../../logica/modelos/Estacionamiento.js";
+import { MateriaNrc } from "../../logica/modelos/MateriaNrc.js";
 
 const esCoordenada = ([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 
@@ -56,5 +58,20 @@ test("catálogo inicial de edificios: ids únicos, nombres no vacíos y ubicacio
   for (const e of EDIFICIOS) {
     assert.ok(e.nombre.trim().length > 0, `${e.id} no tiene nombre`);
     if (e.ubicacion) assert.ok(Math.abs(e.ubicacion[0] - CENTRO_CAMPUS[0]) < 0.015 && Math.abs(e.ubicacion[1] - CENTRO_CAMPUS[1]) < 0.015, e.id);
+  }
+});
+
+test("catálogo semilla de NRC de Ingeniería: códigos únicos de 5 dígitos y bloques horarios válidos", () => {
+  const codigos = CATALOGO_NRC_INGENIERIA.map((m) => m.nrc);
+  assert.ok(codigos.length > 0);
+  assert.equal(new Set(codigos).size, codigos.length, "hay NRC repetidos");
+  for (const m of CATALOGO_NRC_INGENIERIA) {
+    assert.match(m.nrc, /^\d{5}$/);
+    assert.equal(m.escuela, "Ingeniería");
+    assert.ok(m.materia.trim().length > 0);
+    assert.ok(m.bloques.length > 0);
+    for (const b of m.bloques) {
+      assert.ok(MateriaNrc.minutosDe(b.inicio) < MateriaNrc.minutosDe(b.fin), `${m.nrc}: bloque inválido`);
+    }
   }
 });

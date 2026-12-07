@@ -5,6 +5,7 @@
 import { ESTACIONAMIENTOS } from "./datos_iniciales/estacionamientos.js";
 import { CAPACIDAD_DE_EJEMPLO, CAPACIDAD_POR_DEFECTO } from "./datos_iniciales/capacidad_inicial.js";
 import { EDIFICIOS } from "./datos_iniciales/edificios.js";
+import { CATALOGO_NRC_INGENIERIA } from "./datos_iniciales/nrc_ingenieria.js";
 import { USUARIOS_DE_PRUEBA } from "./datos_iniciales/usuarios_de_prueba.js";
 import { Estacionamiento } from "../../logica/modelos/Estacionamiento.js";
 import { Usuario } from "../../logica/modelos/Usuario.js";
@@ -12,9 +13,9 @@ import { Usuario } from "../../logica/modelos/Usuario.js";
 const CLAVE_GLOBAL = "__radarAlmacenEnMemoria";
 
 // Tablas que vuelven a los datos de ejemplo con «reiniciar» (POST /api/pruebas/reiniciar).
-const TABLAS_DEL_CAMPUS = ["estacionamientos", "movimientos", "avisosRechazados", "lecturasDePlaca", "incidencias", "edificios"];
+const TABLAS_DEL_CAMPUS = ["estacionamientos", "movimientos", "avisosRechazados", "lecturasDePlaca", "incidencias", "edificios", "catalogoNrc"];
 // Tablas que sobreviven al reinicio, para no cerrarle la sesión a nadie.
-const TABLAS_DE_CUENTAS = ["usuarios", "sesiones", "vehiculos"];
+const TABLAS_DE_CUENTAS = ["usuarios", "sesiones", "vehiculos", "inscripcionesNrc"];
 
 export class AlmacenEnMemoria {
   // Devuelve la tabla (una lista de registros). La crea la primera vez.
@@ -59,6 +60,7 @@ export class AlmacenEnMemoria {
       lecturasDePlaca: [],
       incidencias: [],
       edificios: EDIFICIOS.map((e) => ({ ...e, ubicacion: e.ubicacion ? [...e.ubicacion] : null })),
+      catalogoNrc: CATALOGO_NRC_INGENIERIA.map((m) => ({ ...m, bloques: m.bloques.map((b) => ({ ...b })) })),
     };
   }
 
@@ -66,7 +68,7 @@ export class AlmacenEnMemoria {
   static #datosDeCuentas() {
     const usuarios =
       process.env.NODE_ENV === "production" ? [] : USUARIOS_DE_PRUEBA.map((cuenta) => Usuario.crear(cuenta).aRegistro());
-    return { usuarios, sesiones: [], vehiculos: [] };
+    return { usuarios, sesiones: [], vehiculos: [], inscripcionesNrc: [] };
   }
 
   static get TABLAS() {
