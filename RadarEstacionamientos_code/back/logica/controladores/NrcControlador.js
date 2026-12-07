@@ -1,7 +1,9 @@
 // @HU-2.3 Registrar mis NRC (horario automático) · Samuel — Catálogo de Ingeniería y registro de NRC del usuario
 // @HU-2.4 Elegir edificio y aula de cada NRC · Samuel — Asigna edificio y aula a un NRC registrado
+// @HU-2.5 Cargar el catálogo de NRC · Samuel — Carga administrativa del catálogo de NRC (POST /api/nrc)
 // Controlador · NRC.
 //   GET    /api/nrc                  catálogo de Ingeniería (o ?codigo=10421)
+//   POST   /api/nrc                  { "catalogo": [...] } (solo administrador)
 //   GET    /api/mis-nrc              lista de NRC del usuario con sesión
 //   POST   /api/mis-nrc              { "nrc": "10421", "edificioId"?: "...", "aula"?: "..." }
 //   PATCH  /api/mis-nrc/:nrc         { "edificioId": "edif-aulas", "aula": "A-204" }
@@ -22,6 +24,7 @@ export class NrcControlador extends Controlador {
   estadosPorMotivo() {
     return {
       formato_invalido: 400,
+      catalogo_invalido: 400,
       aula_invalida: 400,
       ubicacion_incompleta: 400,
       sin_usuario: 401,
@@ -40,6 +43,18 @@ export class NrcControlador extends Controlador {
       return this.atender(async () => this.responder({ materia: await this.#servicio.consultarCatalogo(codigo) }));
     }
     return this.responder({ catalogo: await this.#servicio.listarCatalogo() });
+  }
+
+  // @HU-2.5 Cargar el catálogo de NRC · Samuel — POST /api/nrc
+  async cargarCatalogo(peticion) {
+    const usuario = await this.#acceso.usuarioDe(peticion);
+    if (!usuario) return this.sinSesion("Inicia sesión como administrador para cargar el catálogo.");
+    if (!this.#acceso.esAdministrador(usuario)) {
+      return this.sinPermiso("Solo el administrador puede cargar el catálogo de NRC.");
+    }
+    const cuerpo = await this.leerCuerpo(peticion);
+    if (!cuerpo) return this.cuerpoInvalido();
+    return this.atender(async () => this.responder(await this.#servicio.cargarCatalogo(cuerpo.catalogo)));
   }
 
   // @HU-2.3 Registrar mis NRC (horario automático) · Samuel — GET /api/mis-nrc

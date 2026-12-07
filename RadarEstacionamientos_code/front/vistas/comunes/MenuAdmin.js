@@ -12,6 +12,7 @@ const PARTES = [
   { href: "/admin/puestos", texto: "Puestos" }, // HU 5.4
   { href: "/admin/garita", texto: "Garita" }, // HU 3.1, 3.2 y 4.1
   { href: "/admin/edificios", texto: "Edificios" }, // HU 6.1
+  { href: "/admin/nrc", texto: "Catálogo NRC" }, // HU 2.5
 ];
 
 // Muestra los chips de Administración (Puestos, Garita, Edificios) y marca la página actual.

@@ -1,5 +1,6 @@
 // @HU-2.3 Registrar mis NRC (horario automático) · Samuel — Prueba registro desde catálogo de Ingeniería, duplicados y choques de horario
 // @HU-2.4 Elegir edificio y aula de cada NRC · Samuel — Prueba elegir edificio de la lista y aula por cada NRC
+// @HU-2.5 Cargar el catálogo de NRC · Samuel — Prueba reemplazo del catálogo y validaciones de formato/escuela/horario
 // Pruebas de unidad de NrcServicio y modelos NRC. Se corren con: npm test
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
@@ -84,4 +85,28 @@ test("quitar elimina el NRC del usuario pero no el de otro usuario", async () =>
   await servicio.quitar(ANA, "10421");
   assert.deepEqual(await servicio.listarDe(ANA), []);
   assert.equal((await servicio.listarDe(JOSE)).length, 1);
+});
+
+test("HU 2.5: cargarCatalogo reemplaza el catálogo con materias válidas de Ingeniería y rechaza entradas inválidas", async () => {
+  await assert.rejects(servicio.cargarCatalogo([]), { motivo: "catalogo_invalido" });
+  await assert.rejects(
+    servicio.cargarCatalogo([
+      { nrc: "10421", materia: "Derecho Romano", escuela: "Derecho", bloques: [{ dia: "Lunes", inicio: "08:00", fin: "10:00" }] },
+    ]),
+    { motivo: "catalogo_invalido" },
+  );
+  await assert.rejects(
+    servicio.cargarCatalogo([
+      { nrc: "10421", materia: "Cálculo II", bloques: [{ dia: "Lunes", inicio: "10:00", fin: "08:00" }] },
+    ]),
+    { motivo: "catalogo_invalido" },
+  );
+
+  const res = await servicio.cargarCatalogo([
+    { nrc: "20001", materia: "Arquitectura de Computadoras", bloques: [{ dia: "Miercoles", inicio: "09:00", fin: "11:00" }] },
+  ]);
+  assert.equal(res.total, 1);
+  assert.equal(res.catalogo[0].bloques[0].dia, "Miércoles");
+  await assert.rejects(servicio.consultarCatalogo("10421"), { motivo: "no_existe" });
+  assert.equal((await servicio.consultarCatalogo("20001")).materia, "Arquitectura de Computadoras");
 });

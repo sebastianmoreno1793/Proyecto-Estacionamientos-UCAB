@@ -6,6 +6,7 @@ import { AvisoRechazadoRepositorio } from "./datos/repositorios/AvisoRechazadoRe
 import { CatalogoNrcRepositorio } from "./datos/repositorios/CatalogoNrcRepositorio.js";
 import { EdificioRepositorio } from "./datos/repositorios/EdificioRepositorio.js";
 import { EstacionamientoRepositorio } from "./datos/repositorios/EstacionamientoRepositorio.js";
+import { FavoritoRepositorio } from "./datos/repositorios/FavoritoRepositorio.js";
 import { IncidenciaRepositorio } from "./datos/repositorios/IncidenciaRepositorio.js";
 import { LecturaDePlacaRepositorio } from "./datos/repositorios/LecturaDePlacaRepositorio.js";
 import { MovimientoRepositorio } from "./datos/repositorios/MovimientoRepositorio.js";
@@ -22,6 +23,7 @@ import { CuentaServicio } from "./logica/servicios/CuentaServicio.js";
 import { EdificioServicio } from "./logica/servicios/EdificioServicio.js";
 import { EstacionamientoServicio } from "./logica/servicios/EstacionamientoServicio.js";
 import { EventosEnVivoServicio } from "./logica/servicios/EventosEnVivoServicio.js";
+import { FavoritoServicio } from "./logica/servicios/FavoritoServicio.js";
 import { GaritaServicio } from "./logica/servicios/GaritaServicio.js";
 import { IncidenciaServicio } from "./logica/servicios/IncidenciaServicio.js";
 import { NrcServicio } from "./logica/servicios/NrcServicio.js";
@@ -33,6 +35,7 @@ import { CuentaControlador } from "./logica/controladores/CuentaControlador.js";
 import { EdificioControlador } from "./logica/controladores/EdificioControlador.js";
 import { EstacionamientoControlador } from "./logica/controladores/EstacionamientoControlador.js";
 import { EventoControlador } from "./logica/controladores/EventoControlador.js";
+import { FavoritoControlador } from "./logica/controladores/FavoritoControlador.js";
 import { GaritaControlador } from "./logica/controladores/GaritaControlador.js";
 import { IncidenciaControlador } from "./logica/controladores/IncidenciaControlador.js";
 import { NrcControlador } from "./logica/controladores/NrcControlador.js";
@@ -61,6 +64,7 @@ export class Fabrica {
       sesionRepositorio: new SesionRepositorio(),
       vehiculoRepositorio: new VehiculoRepositorio(),
       nrcRepositorio: new NrcRepositorio(),
+      favoritoRepositorio: new FavoritoRepositorio(),
     };
     const eventos = new EventosEnVivoServicio();
 
@@ -76,6 +80,7 @@ export class Fabrica {
       cuentaServicio,
       edificioServicio: new EdificioServicio(repositorios),
       estacionamientoServicio,
+      favoritoServicio: new FavoritoServicio(repositorios),
       garitaServicio: new GaritaServicio({ ...repositorios, eventos }),
       incidenciaServicio: new IncidenciaServicio({ ...repositorios, eventos }),
       nrcServicio: new NrcServicio(repositorios),
@@ -97,6 +102,7 @@ export class Fabrica {
     this.edificioControlador = new EdificioControlador(piezas);
     this.estacionamientoControlador = new EstacionamientoControlador(piezas);
     this.eventoControlador = new EventoControlador(piezas);
+    this.favoritoControlador = new FavoritoControlador(piezas);
     this.garitaControlador = new GaritaControlador(piezas);
     this.incidenciaControlador = new IncidenciaControlador(piezas);
     this.nrcControlador = new NrcControlador(piezas);

@@ -101,6 +101,11 @@ export const ICONOS = {
       <circle cx="8" cy="17" r="2" />
     </svg>
   ),
+  estrella: (
+    <svg {...base}>
+      <path d="M12 3.5l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17.3l-5.38 2.85 1.03-6L3.3 9.9l6-.9L12 3.5z" />
+    </svg>
+  ),
 };
 
 // Devuelve el ícono SVG con ese nombre (o nada si no existe); lo usan las pestañas, Inicio, Perfil, el mapa y Reportar.

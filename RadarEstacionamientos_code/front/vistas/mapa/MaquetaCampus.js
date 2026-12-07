@@ -1,5 +1,6 @@
 "use client";
 // @PANTALLA Mapa › Maqueta del campus: la imagen con cada estacionamiento, sus libres y su estado
+// @HU-2.2 Marcar estacionamientos favoritos · Samuel — Carga favoritos del usuario y permite marcarlos/quitarlos desde el mapa
 // @HU-5.1 Consultar los estacionamientos en el mapa del campus · German — Dibuja el mapa con el nombre de cada estacionamiento
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — En el mapa, muestra libres y el estado en texto
 
@@ -14,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MAQUETA from "@/public/maqueta/maqueta.json";
 import { EstacionamientoControlador } from "@/controladores/EstacionamientoControlador";
+import { FavoritoControlador } from "@/controladores/FavoritoControlador";
 import { ColoresSemaforo } from "@/vistas/comunes/ColoresSemaforo";
 import { Formato } from "@/vistas/comunes/Formato";
 import PanelPuestos from "@/vistas/mapa/PanelPuestos";
@@ -53,6 +55,25 @@ export default function MaquetaCampus() {
 
   // EstacionamientoControlador: pide la ocupación (fetch GET /api/estacionamientos) y escucha el canal en vivo.
   const controlador = useMemo(() => new EstacionamientoControlador(), []);
+  const favoritoCtrl = useMemo(() => new FavoritoControlador(), []);
+  const [favoritos, setFavoritos] = useState([]);
+  const [errorFavorito, setErrorFavorito] = useState(null);
+
+  const cargarFavoritos = useCallback(() => favoritoCtrl.listar().then(setFavoritos), [favoritoCtrl]);
+  const idsFavoritos = useMemo(() => new Set(favoritos.map((f) => f.estacionamientoId)), [favoritos]);
+
+  const alternarFavorito = useCallback(
+    async (estacionamientoId, yaEs) => {
+      setErrorFavorito(null);
+      const respuesta = await favoritoCtrl.alternar(estacionamientoId, yaEs);
+      if (respuesta?.interfaz === "MensajeDatosNoValidos" || respuesta?.error) {
+        setErrorFavorito(respuesta.error ?? "No se pudo actualizar el favorito.");
+        return;
+      }
+      await cargarFavoritos();
+    },
+    [favoritoCtrl, cargarFavoritos],
+  );
 
   // Pide la ocupación al back; si falla, guarda un error. [fetch]
   const cargar = useCallback(async () => {
@@ -62,6 +83,10 @@ export default function MaquetaCampus() {
     setEstacionamientos(r.estacionamientos);
     setError(null);
   }, [controlador]);
+
+  useEffect(() => {
+    cargarFavoritos();
+  }, [cargarFavoritos]);
 
   // 1) Carga los datos iniciales y abre el canal en vivo /api/eventos; corre al montar.
   // Actualiza un estacionamiento con AVISO o ESTACIONAMIENTO, y todos con REINICIO. [en-vivo]
@@ -355,7 +380,18 @@ export default function MaquetaCampus() {
             Solo profesores
           </li>
         </ul>
-        {seleccionado && <TarjetaEstacionamiento estacionamiento={seleccionado} onCerrar={() => setElegido(null)} />}
+        {seleccionado && (
+          <TarjetaEstacionamiento
+            estacionamiento={seleccionado}
+            esFavorito={idsFavoritos.has(seleccionado.id)}
+            onAlternarFavorito={alternarFavorito}
+            errorFavorito={errorFavorito}
+            onCerrar={() => {
+              setErrorFavorito(null);
+              setElegido(null);
+            }}
+          />
+        )}
       </div>
       <PanelPuestos
         estacionamientos={estacionamientos ?? []}

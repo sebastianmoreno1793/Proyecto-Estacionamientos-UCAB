@@ -15,7 +15,7 @@ const CLAVE_GLOBAL = "__radarAlmacenEnMemoria";
 // Tablas que vuelven a los datos de ejemplo con «reiniciar» (POST /api/pruebas/reiniciar).
 const TABLAS_DEL_CAMPUS = ["estacionamientos", "movimientos", "avisosRechazados", "lecturasDePlaca", "incidencias", "edificios", "catalogoNrc"];
 // Tablas que sobreviven al reinicio, para no cerrarle la sesión a nadie.
-const TABLAS_DE_CUENTAS = ["usuarios", "sesiones", "vehiculos", "inscripcionesNrc"];
+const TABLAS_DE_CUENTAS = ["usuarios", "sesiones", "vehiculos", "inscripcionesNrc", "favoritos"];
 
 export class AlmacenEnMemoria {
   // Devuelve la tabla (una lista de registros). La crea la primera vez.
@@ -68,7 +68,7 @@ export class AlmacenEnMemoria {
   static #datosDeCuentas() {
     const usuarios =
       process.env.NODE_ENV === "production" ? [] : USUARIOS_DE_PRUEBA.map((cuenta) => Usuario.crear(cuenta).aRegistro());
-    return { usuarios, sesiones: [], vehiculos: [], inscripcionesNrc: [] };
+    return { usuarios, sesiones: [], vehiculos: [], inscripcionesNrc: [], favoritos: [] };
   }
 
   static get TABLAS() {

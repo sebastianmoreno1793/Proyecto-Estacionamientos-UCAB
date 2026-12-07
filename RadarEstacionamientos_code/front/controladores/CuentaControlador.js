@@ -1,4 +1,5 @@
 // @HU-1.1 Crear cuenta con el correo institucional · Samuel — Control de Crear cuenta, Entrar y Salir: valida, llama a la API y lleva al mapa
+// @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel — Cierre de sesión global (todas las sesiones)
 // Controlador (front) · Cuenta.
 //   FormularioCuenta → registrarse()/entrar() → valida (CuentaValidador) → CuentaServicio (fetch) → redirige a /mapa
 import { Controlador } from "./Controlador.js";
@@ -27,6 +28,12 @@ export class CuentaControlador extends Controlador {
   // @HU-1.1 Crear cuenta con el correo institucional · Samuel — botón Salir de Perfil
   async salir() {
     await this.#servicio.salir();
+    return this.redirige("/entrar");
+  }
+
+  // @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel
+  async salirDeTodas() {
+    await this.#servicio.salirDeTodas();
     return this.redirige("/entrar");
   }
 

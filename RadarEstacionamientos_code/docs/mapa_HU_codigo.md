@@ -39,9 +39,13 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | HU | Responsable | Issue |
 |---|---|---|
 | [1.1](#hu-11--crear-cuenta-con-el-correo-institucional) Crear cuenta con el correo institucional | Samuel | [#1](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/1) |
+| [1.2](#hu-12--detectar-si-es-estudiante-o-profesor) Detectar si es estudiante o profesor | Samuel | [#2](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/2) |
+| [1.3](#hu-13--mantener-la-sesión-iniciada-de-forma-segura) Mantener la sesión iniciada de forma segura | Samuel | [#13](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/13) |
 | [2.1](#hu-21--registrar-mis-vehículos) Registrar mis vehículos | Samuel | [#14](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/14) |
+| [2.2](#hu-22--marcar-estacionamientos-favoritos) Marcar estacionamientos favoritos | Samuel | [#15](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/15) |
 | [2.3](#hu-23--registrar-mis-nrc-horario-automático) Registrar mis NRC (horario automático) | Samuel | [#16](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/16) |
 | [2.4](#hu-24--elegir-edificio-y-aula-de-cada-nrc) Elegir edificio y aula de cada NRC | Samuel | [#17](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/17) |
+| [2.5](#hu-25--cargar-el-catálogo-de-nrc) Cargar el catálogo de NRC | Samuel | [#32](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/32) |
 | [3.1](#hu-31--recibir-avisos-de-entrada-y-salida) Recibir avisos de entrada y salida | Aaron | [#3](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/3) |
 | [3.2](#hu-32--simular-sensores-y-placas) Simular sensores y placas | Aaron | [#4](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/4) |
 | [4.1](#hu-41--actualizar-el-aforo-con-cada-entrada-o-salida) Actualizar el aforo con cada entrada o salida | Aaron | [#5](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/5) |
@@ -98,6 +102,41 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 
 ---
 
+## HU 1.2 · Detectar si es estudiante o profesor
+
+**Responsable:** Samuel · **Issue:** [#2](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/2) · **Etiqueta:** `@HU-1.2`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Front · vista | [PantallaPerfil.js](../front/vistas/perfil/PantallaPerfil.js#L1) | Muestra el rol detectado (`estudiante`, `profesor` o `administrador`) en Perfil |
+| Back · controlador | [CuentaControlador.js](../back/logica/controladores/CuentaControlador.js#L1) | Expone el rol detectado dentro de `/api/cuenta` y `/api/sesion` |
+| Back · servicio | [CuentaServicio.js](../back/logica/servicios/CuentaServicio.js#L1) | Delega la asignación automática del rol al modelo de usuario |
+| Back · modelo | [Usuario.js](../back/logica/modelos/Usuario.js#L1) | Detecta `estudiante` si termina en `@est.ucab.edu.ve` o `profesor` si termina en `@ucab.edu.ve` |
+| Pruebas de unidad | [SesionSegura.test.js](../back/pruebas/unidad/SesionSegura.test.js#L1) | Prueba la detección de rol según el dominio del correo UCAB |
+
+**Qué hace.** Al crear una cuenta con correo institucional, el sistema ignora cualquier rol forzado en el formulario y determina automáticamente en el back (`Usuario.rolSegunCorreo`) si corresponde a `estudiante` (`@est.ucab.edu.ve`) o `profesor` (`@ucab.edu.ve`).
+
+---
+
+## HU 1.3 · Mantener la sesión iniciada de forma segura
+
+**Responsable:** Samuel · **Issue:** [#13](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/13) · **Etiqueta:** `@HU-1.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Front · vista | [PantallaPerfil.js](../front/vistas/perfil/PantallaPerfil.js#L2) | Botón «Cerrar sesión en todos los dispositivos» en Perfil |
+| Front · controlador | [CuentaControlador.js](../front/controladores/CuentaControlador.js#L2) | Llama `salirDeTodas()` y redirige a `/entrar` |
+| Front · servicio | [CuentaServicio.js](../front/servicios/CuentaServicio.js#L2) | Ejecuta `DELETE /api/sesion?todas=1` |
+| Back · controlador | [CuentaControlador.js](../back/logica/controladores/CuentaControlador.js#L2) | Emite cookie HttpOnly con `Max-Age=604800` (7 días) y atiende `?todas=1` |
+| Back · servicio | [CuentaServicio.js](../back/logica/servicios/CuentaServicio.js#L2) | Valida vigencia de la sesión, elimina vencidas y cierra todas las de un usuario |
+| Back · modelo | [Sesion.js](../back/logica/modelos/Sesion.js#L2) | Define vigencia de 7 días (`DURACION_SEGUNDOS`, `estaVigente`, `renovar`) |
+| Back · repositorio | [SesionRepositorio.js](../back/datos/repositorios/SesionRepositorio.js#L1) | Agrega `eliminarPorCorreo(correo)` para revocar todas las sesiones del usuario |
+| Pruebas de unidad | [SesionSegura.test.js](../back/pruebas/unidad/SesionSegura.test.js#L2) | Prueba expiración a los 7 días, renovación, cookie `Max-Age` y `?todas=1` |
+
+**Qué hace.** Cada sesión vive 7 días (`Max-Age=604800` + `HttpOnly`, `SameSite=Lax`), se limpia al expirar en el servidor (`usuarioDeLaSesion`) y puede revocarse de forma masiva desde Perfil con «Cerrar sesión en todos los dispositivos» (`DELETE /api/sesion?todas=1`).
+
+---
+
 ## HU 2.1 · Registrar mis vehículos
 
 **Responsable:** Samuel · **Issue:** [#14](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/14) · **Etiqueta:** `@HU-2.1`
@@ -127,6 +166,32 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | Pruebas de aceptación | [criterios_sprint1.test.js](../back/pruebas/aceptacion/criterios_sprint1.test.js#L2) | Prueba el criterio de aceptación de Mis vehículos |
 
 **Qué hace.** En Perfil, el usuario registra uno o varios vehículos. `VehiculoValidador` (front) revisa la placa (6 o 7 letras y números) y los datos; el back guarda la placa normalizada (`Placa`, la misma que usa la garita) y no deja repetirla (`VehiculoServicio`). Cada quien ve solo los suyos.
+
+---
+
+## HU 2.2 · Marcar estacionamientos favoritos
+
+**Responsable:** Samuel · **Issue:** [#15](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/15) · **Etiqueta:** `@HU-2.2`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/favoritos/route.js#L1) | Lista (`GET`) y guarda (`POST`) estacionamientos favoritos en `/api/favoritos` |
+| Ruta (API) | [route.js](../front/app/api/favoritos/[id]/route.js#L1) | Quita un favorito (`DELETE`) en `/api/favoritos/:id` |
+| Front · vista | [TarjetaEstacionamiento.js](../front/vistas/mapa/TarjetaEstacionamiento.js#L1) | Botón con estrella para marcar o quitar favorito en la tarjeta del mapa |
+| Front · vista | [MaquetaCampus.js](../front/vistas/mapa/MaquetaCampus.js#L1) | Carga favoritos del usuario y actualiza su estado al tocar el botón |
+| Front · vista | [PantallaPerfil.js](../front/vistas/perfil/PantallaPerfil.js#L4) | Sección «Estacionamientos favoritos» con enlace al mapa y botón Quitar |
+| Front · controlador | [FavoritoControlador.js](../front/controladores/FavoritoControlador.js#L1) | Controla `listar`, `alternar` y `quitar` |
+| Front · servicio | [FavoritoServicio.js](../front/servicios/FavoritoServicio.js#L1) | Cliente HTTP (`fetch`) contra `/api/favoritos` |
+| Back · controlador | [FavoritoControlador.js](../back/logica/controladores/FavoritoControlador.js#L1) | Verifica sesión y atiende `/api/favoritos` y `/api/favoritos/:id` |
+| Back · servicio | [FavoritoServicio.js](../back/logica/servicios/FavoritoServicio.js#L1) | Valida existencia del estacionamiento, evita duplicados y protege propiedad |
+| Back · DTO | [FavoritoDTO.js](../back/logica/dto/FavoritoDTO.js#L1) | Expone el favorito junto con los libres y semáforo vigentes |
+| Back · modelo | [Favorito.js](../back/logica/modelos/Favorito.js#L1) | Vincula cuenta normalizada con `estacionamientoId` |
+| Back · repositorio | [FavoritoRepositorio.js](../back/datos/repositorios/FavoritoRepositorio.js#L1) | Persiste favoritos en memoria por usuario |
+| Pruebas (front) | [FavoritoControlador.test.js](../front/pruebas/controladores/FavoritoControlador.test.js#L1) | Prueba alternado de favorito y manejo de errores |
+| Pruebas de unidad | [FavoritoServicio.test.js](../back/pruebas/unidad/FavoritoServicio.test.js#L1) | Prueba alta, duplicado, aislamiento y borrado de favoritos |
+| Pruebas de integración | [favoritos.test.js](../back/pruebas/integracion/favoritos.test.js#L1) | Prueba HTTP `/api/favoritos` (`401`, `201`, `409`, `403`, `200`) |
+
+**Qué hace.** Desde la tarjeta de cualquier estacionamiento en `/mapa` o desde la sección «Estacionamientos favoritos» en `/perfil`, el usuario autenticado guarda o quita sus estacionamientos frecuentes (`POST`/`DELETE /api/favoritos`) sin duplicados y con aislamiento por cuenta.
 
 ---
 
@@ -176,6 +241,31 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | Back · modelo | [InscripcionNrc.js](../back/logica/modelos/InscripcionNrc.js#L2) | Valida el aula y enlaza `edificioId` + `edificioNombre` |
 
 **Qué hace.** Sobre cada NRC inscrito en Perfil, el usuario elige el edificio desde la lista real del catálogo UCAB (`EdificioControlador` / HU 6.1) e indica el aula (`PATCH /api/mis-nrc/:nrc`), o puede quitar el NRC (`DELETE`).
+
+---
+
+## HU 2.5 · Cargar el catálogo de NRC
+
+**Responsable:** Samuel · **Issue:** [#32](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/32) · **Etiqueta:** `@HU-2.5`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/nrc/route.js#L2) | Expone `POST /api/nrc` para reemplazar el catálogo desde Administración |
+| Front · pantalla | [page.js](../front/app/admin/nrc/page.js#L1) | Pantalla `/admin/nrc` protegida para administradores |
+| Front · vista | [PantallaCatalogoNrc.js](../front/vistas/admin/PantallaCatalogoNrc.js#L1) | Formulario CSV/JSON (archivo o texto) y lista de materias cargadas |
+| Front · vista | [MenuAdmin.js](../front/vistas/comunes/MenuAdmin.js#L1) | Enlace «Catálogo NRC» en la barra de Administración |
+| Front · controlador | [NrcControlador.js](../front/controladores/NrcControlador.js#L3) | Valida y envía el catálogo vía `cargarCatalogo` |
+| Front · validador | [CatalogoNrcValidador.js](../front/validadores/CatalogoNrcValidador.js#L1) | Parsea JSON o CSV (`NRC,Materia,Día,Inicio,Fin`) agrupando bloques |
+| Front · servicio | [NrcServicio.js](../front/servicios/NrcServicio.js#L3) | Envía `POST /api/nrc` con la lista validada |
+| Back · controlador | [NrcControlador.js](../back/logica/controladores/NrcControlador.js#L3) | Restringe `POST /api/nrc` al rol administrador (`401`/`403`) |
+| Back · servicio | [NrcServicio.js](../back/logica/servicios/NrcServicio.js#L3) | Valida formato, unicidad de NRC, Escuela de Ingeniería y bloques horarios |
+| Back · repositorio | [CatalogoNrcRepositorio.js](../back/datos/repositorios/CatalogoNrcRepositorio.js#L2) | Reemplaza el catálogo completo en memoria con `reemplazarTodo` |
+| Pruebas (front) | [CatalogoNrcValidador.test.js](../front/pruebas/validadores/CatalogoNrcValidador.test.js#L1) | Prueba análisis CSV/JSON y rechazo de formatos o horarios inválidos |
+| Pruebas (front) | [NrcControlador.test.js](../front/pruebas/controladores/NrcControlador.test.js#L3) | Prueba `cargarCatalogo` en el controlador |
+| Pruebas de unidad | [NrcServicio.test.js](../back/pruebas/unidad/NrcServicio.test.js#L3) | Prueba `cargarCatalogo` y validaciones de negocio |
+| Pruebas de integración | [nrc.test.js](../back/pruebas/integracion/nrc.test.js#L3) | Prueba control de rol (`401`/`403`/`400`/`200`) en `POST /api/nrc` |
+
+**Qué hace.** Desde `/admin/nrc`, el administrador puede cargar un archivo `.csv` o `.json` (o pegar su contenido) con los NRC oficiales de la Escuela de Ingeniería; el sistema valida estructura, horarios y unicidad y actualiza el catálogo disponible para Perfil (`GET /api/nrc`).
 
 ---
 

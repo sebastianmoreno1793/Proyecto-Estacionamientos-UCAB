@@ -1,4 +1,5 @@
 // @HU-1.1 Crear cuenta con el correo institucional · Samuel — La cuenta: correo, rol que sale del dominio y contraseña cifrada
+// @HU-1.2 Detectar si es estudiante o profesor · Samuel — Deduce el rol desde @est.ucab.edu.ve o @ucab.edu.ve
 // Modelo · Usuario del Radar. La contraseña nunca se guarda tal cual: se guarda un hash con sal.
 // Que el correo esté bien escrito, la contraseña de 8 o más y la confirmación los revisa el front
 // (front/validadores/CuentaValidador.js).
@@ -51,6 +52,7 @@ export class Usuario {
   }
 
   // @HU-1.1 Crear cuenta con el correo institucional · Samuel — el rol sale del dominio
+  // @HU-1.2 Detectar si es estudiante o profesor · Samuel — deduce estudiante (@est.ucab.edu.ve) o profesor (@ucab.edu.ve)
   // REGLA DE NEGOCIO (D-003): @est.ucab.edu.ve → estudiante; @ucab.edu.ve → profesor; otro → sin rol.
   // Vigilancia y administración se asignan a mano.
   static rolSegunCorreo(correo) {

@@ -1,9 +1,11 @@
 // @HU-1.1 Crear cuenta con el correo institucional · Samuel — Crea la cuenta, entra, sale y dice quién está conectado (pone y borra la cookie)
+// @HU-1.2 Detectar si es estudiante o profesor · Samuel — Devuelve el rol detectado en GET /api/sesion
+// @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel — Cookie persistente HttpOnly/SameSite/Max-Age y cierre de todas las sesiones
 // Controlador · Cuenta y sesión.
 //   POST   /api/cuenta   { "correo", "contrasena" }   crea la cuenta y abre la sesión (201)
 //   GET    /api/sesion                                 el usuario conectado (200) o 401
 //   POST   /api/sesion   { "correo", "contrasena" }   entra (200)
-//   DELETE /api/sesion                                 sale (200)
+//   DELETE /api/sesion                                 sale (200); con ?todas=1 cierra todas sus sesiones
 import { Controlador } from "./Controlador.js";
 import { CredencialesDTO } from "../dto/CredencialesDTO.js";
 import { UsuarioDTO } from "../dto/UsuarioDTO.js";
@@ -51,9 +53,16 @@ export class CuentaControlador extends Controlador {
   }
 
   // @HU-1.1 Crear cuenta con el correo institucional · Samuel
+  // @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel — ?todas=1 cierra todas las sesiones del usuario
   // DELETE /api/sesion · Cierra la sesión y borra la cookie. Responde 200. [api] [sesion]
   async salir(peticion) {
-    await this.#servicio.cerrarSesion(ControlDeAcceso.codigoDe(peticion));
+    const todas = new URL(peticion.url).searchParams.get("todas") === "1";
+    if (todas) {
+      const usuario = await this.#acceso.usuarioDe(peticion);
+      if (usuario) await this.#servicio.cerrarTodasLasSesiones(usuario.correo);
+    } else {
+      await this.#servicio.cerrarSesion(ControlDeAcceso.codigoDe(peticion));
+    }
     return this.responder({ ok: true }, 200, { "Set-Cookie": this.#cookie("", 0) });
   }
 
@@ -62,10 +71,9 @@ export class CuentaControlador extends Controlador {
     return this.responder({ usuario: UsuarioDTO.desdeModelo(usuario) }, estado, { "Set-Cookie": this.#cookie(codigo) });
   }
 
-  // Cookie httpOnly: el JavaScript del navegador no la puede leer.
-  #cookie(valor, maxAge = null) {
-    const partes = [`${Sesion.COOKIE}=${valor}`, "Path=/", "HttpOnly", "SameSite=Lax"];
-    if (maxAge !== null) partes.push(`Max-Age=${maxAge}`);
+  // Cookie httpOnly persistente (7 días por defecto): el JavaScript del navegador no la puede leer.
+  #cookie(valor, maxAge = Sesion.DURACION_SEGUNDOS) {
+    const partes = [`${Sesion.COOKIE}=${valor}`, "Path=/", "HttpOnly", "SameSite=Lax", `Max-Age=${maxAge}`];
     if (process.env.NODE_ENV === "production") partes.push("Secure");
     return partes.join("; ");
   }

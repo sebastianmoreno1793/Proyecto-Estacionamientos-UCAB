@@ -1,9 +1,11 @@
 // @HU-2.3 Registrar mis NRC (horario automático) · Samuel — Control de Mis NRC: valida el NRC y autocompleta desde el catálogo
 // @HU-2.4 Elegir edificio y aula de cada NRC · Samuel — Control para asignar edificio y aula o quitar un NRC
+// @HU-2.5 Cargar el catálogo de NRC · Samuel — Valida y carga el catálogo administrativo de NRC
 // Controlador (front) · Mis NRC.
 import { Controlador } from "./Controlador.js";
 import { NrcRegistroDTO, UbicacionNrcDTO } from "../dto/NrcDTO.js";
 import { NrcServicio } from "../servicios/NrcServicio.js";
+import { CatalogoNrcValidador } from "../validadores/CatalogoNrcValidador.js";
 import { NrcValidador } from "../validadores/NrcValidador.js";
 import { UbicacionNrcValidador } from "../validadores/UbicacionNrcValidador.js";
 
@@ -65,5 +67,20 @@ export class NrcControlador extends Controlador {
     const r = await this.#servicio.quitar(nrc);
     if (!r.ok) return this.muestra("MensajeDatosNoValidos", { error: r.error });
     return this.muestra("MensajeHecho", { mensaje: `Se quitó el NRC ${nrc}.`, nrc: r.datos.nrc });
+  }
+
+  // @HU-2.5 Cargar el catálogo de NRC · Samuel
+  async cargarCatalogo(texto) {
+    const validacion = this.valida(new CatalogoNrcValidador(), { texto });
+    if (!validacion.valido) {
+      return this.muestra("MensajeDatosNoValidos", { error: validacion.error, errores: validacion.errores });
+    }
+    const r = await this.#servicio.cargarCatalogo(validacion.datos.catalogo);
+    if (!r.ok) return this.muestra("MensajeDatosNoValidos", { error: r.error });
+    return this.muestra("MensajeHecho", {
+      mensaje: `Catálogo actualizado con ${r.datos.total} materias de Ingeniería.`,
+      total: r.datos.total,
+      catalogo: r.datos.catalogo,
+    });
   }
 }

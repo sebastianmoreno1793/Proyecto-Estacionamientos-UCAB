@@ -1,4 +1,6 @@
 // @HU-1.1 Crear cuenta con el correo institucional · Samuel — Crea la cuenta (sin repetir el correo), entra, sale y dice de quién es cada sesión
+// @HU-1.2 Detectar si es estudiante o profesor · Samuel — Conserva y expone el rol detectado por dominio
+// @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel — Valida vigencia/expiración y cierra todas las sesiones de un usuario
 // Servicio · Cuentas y sesiones.
 import { ErrorDeNegocio } from "../modelos/ErrorDeNegocio.js";
 import { Sesion } from "../modelos/Sesion.js";
@@ -35,9 +37,10 @@ export class CuentaServicio {
     return usuario;
   }
 
-  // Abre una sesión para ese usuario y devuelve su código (va en la cookie).
-  async abrirSesion(usuario) {
-    const sesion = await this.#sesiones.guardar(Sesion.abrir(usuario.correo));
+  // @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel
+  // Abre una sesión persistente con expiración para ese usuario y devuelve su código (va en la cookie).
+  async abrirSesion(usuario, ahora = new Date(), duracionMs = Sesion.DURACION_MS) {
+    const sesion = await this.#sesiones.guardar(Sesion.abrir(usuario.correo, ahora, duracionMs));
     return sesion.codigo;
   }
 
@@ -45,10 +48,28 @@ export class CuentaServicio {
     if (codigo) await this.#sesiones.eliminar(codigo);
   }
 
-  // El Usuario dueño de un código de sesión, o null.
-  async usuarioDeLaSesion(codigo) {
+  // @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel
+  async cerrarTodasLasSesiones(correo) {
+    if (!correo) return 0;
+    return this.#sesiones.eliminarPorCorreo(correo);
+  }
+
+  // @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel
+  // El Usuario dueño de un código de sesión vigente; si expiró la limpia y devuelve null.
+  async usuarioDeLaSesion(codigo, ahora = new Date()) {
     const sesion = await this.#sesiones.buscarPorId(codigo);
-    return sesion ? this.#usuarios.buscarPorCorreo(sesion.correo) : null;
+    if (!sesion) return null;
+    if (!sesion.estaVigente(ahora)) {
+      await this.#sesiones.eliminar(sesion.codigo);
+      return null;
+    }
+    return this.#usuarios.buscarPorCorreo(sesion.correo);
+  }
+
+  // Evita que ControlDeAcceso importe directamente datos_iniciales.
+  async buscarAdministradorDePrueba() {
+    const usuarios = await this.#usuarios.listar();
+    return usuarios.find((u) => u.esAdministrador()) ?? null;
   }
 
   async buscarPorCorreo(correo) {

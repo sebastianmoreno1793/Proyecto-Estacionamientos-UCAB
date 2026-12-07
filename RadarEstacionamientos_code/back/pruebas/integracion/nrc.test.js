@@ -1,5 +1,6 @@
 // @HU-2.3 Registrar mis NRC (horario automático) · Samuel — Prueba GET /api/nrc y GET/POST /api/mis-nrc
 // @HU-2.4 Elegir edificio y aula de cada NRC · Samuel — Prueba PATCH y DELETE /api/mis-nrc/:nrc
+// @HU-2.5 Cargar el catálogo de NRC · Samuel — Prueba POST /api/nrc (solo administrador)
 // Pruebas de integración de las rutas HTTP de Mis NRC. Se corren con: npm test
 import { beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -71,5 +72,30 @@ describe("GET / POST / PATCH / DELETE /api/mis-nrc (HU 2.3 y HU 2.4)", () => {
     assert.equal(rDel.status, 200);
     const rListaDespues = await ctl.listar(ayuda.peticion("/api/mis-nrc", "GET", undefined, headers));
     assert.equal((await rListaDespues.json()).nrc.length, 0);
+  });
+});
+
+describe("POST /api/nrc (HU 2.5 · catálogo administrativo)", () => {
+  const nuevoCatalogo = {
+    catalogo: [
+      { nrc: "30001", materia: "Redes de Computadoras", bloques: [{ dia: "Lunes", inicio: "08:00", fin: "10:00" }] },
+    ],
+  };
+
+  test("solo el administrador puede actualizar el catálogo de NRC (401 sin sesión, 403 estudiante, 200 admin)", async () => {
+    const ctl = ayuda.fabrica.nrcControlador;
+    assert.equal((await ctl.cargarCatalogo(ayuda.peticion("/api/nrc", "POST", nuevoCatalogo))).status, 401);
+
+    const cookieEst = await ayuda.cookieDe("estudiante.prueba@est.ucab.edu.ve", "123456789");
+    assert.equal((await ctl.cargarCatalogo(ayuda.peticion("/api/nrc", "POST", nuevoCatalogo, cookieEst))).status, 403);
+
+    const cookieAdmin = await ayuda.cookieDe("admin.prueba@ucab.edu.ve", "123456789");
+    assert.equal((await ctl.cargarCatalogo(ayuda.peticion("/api/nrc", "POST", { catalogo: [] }, cookieAdmin))).status, 400);
+
+    const rOk = await ctl.cargarCatalogo(ayuda.peticion("/api/nrc", "POST", nuevoCatalogo, cookieAdmin));
+    assert.equal(rOk.status, 200);
+    const body = await rOk.json();
+    assert.equal(body.total, 1);
+    assert.equal(body.catalogo[0].nrc, "30001");
   });
 });

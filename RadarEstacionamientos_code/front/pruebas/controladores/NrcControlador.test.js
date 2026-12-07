@@ -1,5 +1,6 @@
 // @HU-2.3 Registrar mis NRC (horario automático) · Samuel — Prueba NrcControlador al registrar y buscar catálogo
 // @HU-2.4 Elegir edificio y aula de cada NRC · Samuel — Prueba NrcControlador al asignar edificio+aula y quitar
+// @HU-2.5 Cargar el catálogo de NRC · Samuel — Prueba NrcControlador.cargarCatalogo
 // Pruebas de NrcControlador (front). Se corren con: npm test
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -43,5 +44,20 @@ describe("NrcControlador (HU 2.3 y HU 2.4)", () => {
       [servicio.llamadas[0].argumentos[0], { ...servicio.llamadas[0].argumentos[1] }],
       ["10421", { edificioId: "edif-aulas", aula: "A-204" }],
     );
+  });
+
+  test("HU 2.5: cargarCatalogo valida CSV/JSON en el front y envía el catálogo parseado", async () => {
+    const servicio = new ServicioDePrueba({
+      cargarCatalogo: { ok: true, datos: { total: 1, catalogo: [{ nrc: "10421", materia: "Cálculo II" }] } },
+    });
+    const ctl = new NrcControlador({ servicio });
+
+    const rFail = await ctl.cargarCatalogo("invalido");
+    assert.equal(rFail.interfaz, "MensajeDatosNoValidos");
+    assert.equal(servicio.llamadas.length, 0);
+
+    const rOk = await ctl.cargarCatalogo("10421,Cálculo II,Lunes,08:00,10:00");
+    assert.equal(rOk.interfaz, "MensajeHecho");
+    assert.equal(servicio.llamadas[0].argumentos[0][0].nrc, "10421");
   });
 });

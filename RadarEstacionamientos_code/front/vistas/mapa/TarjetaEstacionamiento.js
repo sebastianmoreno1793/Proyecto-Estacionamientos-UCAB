@@ -1,5 +1,6 @@
 "use client";
 // @PANTALLA Mapa › Tarjeta del estacionamiento elegido con «Reportar un problema aquí»
+// @HU-2.2 Marcar estacionamientos favoritos · Samuel — Botón para guardar o quitar el estacionamiento favorito desde la tarjeta
 // @HU-9.1 Crear una incidencia · Sebastian — Tarjeta del estacionamiento con el botón «Reportar un problema aquí»
 
 // Tarjeta del estacionamiento elegido: flota sobre el mapa (DESIGN.md › Mapa, D-007).
@@ -12,7 +13,7 @@ import { Icono } from "@/vistas/comunes/Iconos";
 // @HU-9.1 Crear una incidencia · Sebastian
 // Muestra la tarjeta del estacionamiento elegido sobre el mapa: nivel, libres, ocupación y capacidad.
 // La usa MaquetaCampus; «Cerrar» llama a onCerrar y el enlace lleva a /reportar con ese estacionamiento.
-export default function TarjetaEstacionamiento({ estacionamiento: e, onCerrar }) {
+export default function TarjetaEstacionamiento({ estacionamiento: e, onCerrar, esFavorito = false, onAlternarFavorito, errorFavorito = null }) {
   const nivel = ColoresSemaforo.de(e);
   return (
     <section className="tarjeta-estacionamiento" aria-labelledby="tarjeta-titulo" aria-live="polite">
@@ -56,6 +57,19 @@ export default function TarjetaEstacionamiento({ estacionamiento: e, onCerrar })
       ) : (
         <p className="nivel">Planta Física lo cerró por ahora. Busca otro en la lista.</p>
       )}
+      {onAlternarFavorito && (
+        <button
+          type="button"
+          className="boton-secundario"
+          aria-pressed={esFavorito}
+          onClick={() => onAlternarFavorito(e.id, esFavorito)}
+          style={{ marginTop: 8 }}
+        >
+          <Icono nombre="estrella" />
+          &nbsp;{esFavorito ? "Quitar de favoritos" : "Marcar como favorito"}
+        </button>
+      )}
+      {errorFavorito && <p className="nivel" role="alert">{errorFavorito}</p>}
     </section>
   );
 }

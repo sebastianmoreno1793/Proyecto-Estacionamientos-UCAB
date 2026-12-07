@@ -1,9 +1,9 @@
 // @HU-1.1 Crear cuenta con el correo institucional · Samuel — Revisa que la petición venga de alguien con sesión iniciada y con qué rol
+// @HU-1.3 Mantener la sesión iniciada de forma segura · Samuel — Lee cookie httpOnly sin saltarse los repositorios
 // Táctica de SEGURIDAD · Autorizar actores. Es la PRECONDICIÓN de cada caso de uso: antes de hacer
 // algo, tener la sesión iniciada (401 si no) y, para lo de administración, ser administrador (403).
 // No es una validación de datos: esas están en el front. La llaman los controladores del back.
 import { Sesion } from "../modelos/Sesion.js";
-import { USUARIOS_DE_PRUEBA } from "../../datos/basedatos/datos_iniciales/usuarios_de_prueba.js";
 
 export class ControlDeAcceso {
   #cuentaServicio;
@@ -22,12 +22,12 @@ export class ControlDeAcceso {
   }
 
   // @HU-1.1 Crear cuenta con el correo institucional · Samuel
-  // El usuario de la petición (modelo Usuario) o null si no inició sesión.
+  // El usuario de la petición (modelo Usuario) o null si no inició sesión o expiró.
   async usuarioDe(peticion) {
     const codigo = ControlDeAcceso.codigoDe(peticion);
     const usuario = codigo ? await this.#cuentaServicio.usuarioDeLaSesion(codigo) : null;
     if (usuario || !ControlDeAcceso.#saltarInicioDeSesion()) return usuario;
-    return this.#cuentaServicio.buscarPorCorreo(USUARIOS_DE_PRUEBA[0].correo);
+    return this.#cuentaServicio.buscarAdministradorDePrueba();
   }
 
   // Permiso para /admin, PATCH de estacionamientos, edificios y reiniciar.
