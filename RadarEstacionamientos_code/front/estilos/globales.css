@@ -1666,6 +1666,36 @@ fieldset.chips {
   cursor: pointer;
 }
 
+/* @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German — puestos especiales en la fila del admin */
+.puestos-especiales {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.puestos-especiales label {
+  display: flex;
+  white-space: nowrap;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.puestos-especiales input {
+  width: 64px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--relleno);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .paso input {
   width: 72px;
   min-height: 44px;

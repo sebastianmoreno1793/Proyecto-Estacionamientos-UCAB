@@ -48,7 +48,7 @@ export default function NuevoEstacionamiento({ alCrear = () => {} }) {
           <input type="checkbox" name="soloProfesores" defaultChecked={v.soloProfesores === "on"} />
           Solo profesores
         </label>
-        <label className={estilos.campo}>
+        <label className={`${estilos.campo} ${estilos.campoAncho}`}>
           Contorno en el mapa (opcional): un punto por línea, «latitud, longitud»
           <textarea name="poligono" rows={4} defaultValue={v.poligono ?? ""} placeholder={"10.4651, -66.9760\n10.4651, -66.9755\n10.4647, -66.9755\n10.4647, -66.9760"} />
         </label>

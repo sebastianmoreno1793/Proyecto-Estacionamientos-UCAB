@@ -105,14 +105,14 @@ export default function FilaPuesto({ estacionamiento }) {
         </div>
 
         {/* @HU-6.3 · German — Puestos especiales: se mandan al salir del campo (vacío = no cambia). */}
-        <div className="fila">
+        <div className="fila puestos-especiales">
           <label className="suave">
-            Motos{" "}
-            <input type="number" name="motos" min={0} max={capacidad} defaultValue={estado.valores?.motos ?? motos} onBlur={(e) => Number(e.target.value) !== motos && enviar()} style={{ width: "5em" }} />
+            Motos
+            <input type="number" name="motos" min={0} max={capacidad} defaultValue={estado.valores?.motos ?? motos} onBlur={(e) => Number(e.target.value) !== motos && enviar()} />
           </label>
           <label className="suave">
-            Movilidad reducida{" "}
-            <input type="number" name="movilidadReducida" min={0} max={capacidad} defaultValue={estado.valores?.movilidadReducida ?? movilidadReducida} onBlur={(e) => Number(e.target.value) !== movilidadReducida && enviar()} style={{ width: "5em" }} />
+            Movilidad reducida
+            <input type="number" name="movilidadReducida" min={0} max={capacidad} defaultValue={estado.valores?.movilidadReducida ?? movilidadReducida} onBlur={(e) => Number(e.target.value) !== movilidadReducida && enviar()} />
           </label>
         </div>
       </form>
