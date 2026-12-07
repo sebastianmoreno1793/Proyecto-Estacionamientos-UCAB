@@ -11,6 +11,7 @@ import { Notificacion } from "./Notificacion.js";
  */
 export class GestorNotificaciones {
   static CLAVE_PREFERENCIA = "notificaciones_preferencia";
+  static EVENTO_CAMBIO_PREFERENCIA = "radar:notificaciones-preferencia";
   static PREFERENCIA_ACTIVADAS = "activadas";
   static PREFERENCIA_BLOQUEADAS = "bloqueadas";
   // Si el Service Worker no queda activo en este tiempo, se deja de esperar (no se cuelga).
@@ -86,6 +87,9 @@ export class GestorNotificaciones {
    */
   guardarPreferencia(valor) {
     this.#almacenamiento()?.setItem(GestorNotificaciones.CLAVE_PREFERENCIA, valor);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(GestorNotificaciones.EVENTO_CAMBIO_PREFERENCIA));
+    }
   }
 
   obtenerPreferencia() {
@@ -161,6 +165,18 @@ export class GestorNotificaciones {
       else new (this.#apiNotificacion())(notificacion.titulo, notificacion.aOpcionesDeVisualizacion());
       return true;
     }
+    return this.enviarNotificacion(notificacion);
+  }
+
+  /**
+   * Muestra una notificación mediante el Service Worker activo.
+   * @param {Notificacion} notificacion
+   * @returns {Promise<boolean>} true si se mostró.
+   */
+  async enviarNotificacion(notificacion) {
+    if (!this.soportaServiceWorker()) return false;
+    if (this.obtenerEstadoPermiso() !== "granted") return false;
+
     const registro = await this.#esperarServiceWorkerActivo();
     if (!registro) return false;
     await notificacion.mostrarEn(registro);

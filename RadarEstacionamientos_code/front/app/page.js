@@ -2,6 +2,7 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import Notificaciones from "@/componentes/Notificaciones";
+import MonitorUbicacionGarita from "@/componentes/MonitorUbicacionGarita";
 import Inicio from "@/componentes/Inicio";
 import { listarEdificios } from "@back/logica/edificios/datos";
 import { obtenerUsuarioActual } from "@/servidor/sesion";
@@ -21,6 +22,8 @@ export default async function PaginaInicio() {
       <Inicio edificios={edificios} />
       {/* HU 8.1: la primera vez se pide permiso para las notificaciones. */}
       <Notificaciones modo="invitacion" />
+      {/* HU 8.2: la geolocalización solo se activa si el usuario habilitó notificaciones. */}
+      <MonitorUbicacionGarita />
     </>
   );
 }

@@ -47,4 +47,18 @@ export class Notificacion {
       url: "/",
     });
   }
+
+  /**
+   * Notificación que se muestra al entrar en la zona de la garita (HU 8.2).
+   * @param {string} nombreGarita
+   * @returns {Notificacion}
+   */
+  static deGarita(nombreGarita = "garita de entrada de la UCAB") {
+    return new Notificacion({
+      titulo: "Radar UCAB",
+      cuerpo: `Estás pasando por la ${nombreGarita}. Consulta el mapa para ver los estacionamientos.`,
+      icono: "/icono-192.png",
+      url: "/",
+    });
+  }
 }
