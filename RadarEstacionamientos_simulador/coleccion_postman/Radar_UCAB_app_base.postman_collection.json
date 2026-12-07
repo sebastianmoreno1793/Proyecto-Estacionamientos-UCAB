@@ -25,6 +25,11 @@
       "key": "sesion",
       "value": "",
       "description": "Valor de la cookie radar_sesion. Entra en http://localhost:3000/entrar con admin.prueba@ucab.edu.ve (administrador, solo en desarrollo) y cópiala desde las herramientas del navegador › Aplicación › Cookies. Se pierde al reiniciar el servidor."
+    },
+    {
+      "key": "nuevo",
+      "value": "",
+      "description": "Id del estacionamiento creado en «HU 5.5 · Crear» (se llena solo)."
     }
   ],
   "item": [
@@ -1220,6 +1225,549 @@
                 }
               }
             }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HU 5.3 · Detalle de un estacionamiento",
+      "item": [
+        {
+          "name": "Detalle de un estacionamiento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos/{{estacionamiento}}",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos",
+                "{{estacionamiento}}"
+              ]
+            },
+            "description": "HU 5.3 (German). Público, como el mapa. Libres, ocupación, capacidad, puestos especiales, último movimiento, entradas y salidas de hoy e incidencias pendientes (sin datos de quién reportó)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae entradasHoy', () => pm.expect(pm.response.json().estacionamiento).to.have.property('entradasHoy'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: estacionamiento inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos/est-no-existe",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos",
+                "est-no-existe"
+              ]
+            },
+            "description": "HU 5.3."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HU 5.5 · Crear y eliminar un estacionamiento (administrador)",
+      "item": [
+        {
+          "name": "Crear un estacionamiento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "radar_sesion={{sesion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos"
+              ]
+            },
+            "description": "HU 5.5 (German). Solo el administrador. Empieza vacío y abierto; el mapa lo muestra en vivo (ESTACIONAMIENTO_NUEVO).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Norte\",\n  \"capacidad\": 30,\n  \"motos\": 4,\n  \"movilidadReducida\": 2,\n  \"poligono\": [\n    [\n      10.4651,\n      -66.976\n    ],\n    [\n      10.4651,\n      -66.9755\n    ],\n    [\n      10.4647,\n      -66.9755\n    ],\n    [\n      10.4647,\n      -66.976\n    ]\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('nuevo', pm.response.json().estacionamiento.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: nombre repetido (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "radar_sesion={{sesion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos"
+              ]
+            },
+            "description": "HU 5.5. Corre después de «Crear».",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Norte\",\n  \"capacidad\": 30,\n  \"motos\": 4,\n  \"movilidadReducida\": 2,\n  \"poligono\": [\n    [\n      10.4651,\n      -66.976\n    ],\n    [\n      10.4651,\n      -66.9755\n    ],\n    [\n      10.4647,\n      -66.9755\n    ],\n    [\n      10.4647,\n      -66.976\n    ]\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: sin ser administrador (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos"
+              ]
+            },
+            "description": "HU 5.5. Sin la cookie del administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Norte\",\n  \"capacidad\": 30,\n  \"motos\": 4,\n  \"movilidadReducida\": 2,\n  \"poligono\": [\n    [\n      10.4651,\n      -66.976\n    ],\n    [\n      10.4651,\n      -66.9755\n    ],\n    [\n      10.4647,\n      -66.9755\n    ],\n    [\n      10.4647,\n      -66.976\n    ]\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: eliminar uno abierto (409)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "radar_sesion={{sesion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos/{{nuevo}}",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos",
+                "{{nuevo}}"
+              ]
+            },
+            "description": "HU 5.5. Primero hay que cerrarlo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar el nuevo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "radar_sesion={{sesion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos/{{nuevo}}",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos",
+                "{{nuevo}}"
+              ]
+            },
+            "description": "HU 5.5 (paso previo a eliminar).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar el nuevo",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "radar_sesion={{sesion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos/{{nuevo}}",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos",
+                "{{nuevo}}"
+              ]
+            },
+            "description": "HU 5.5. Cerrado y vacío: se elimina y el mapa lo quita en vivo (ESTACIONAMIENTO_ELIMINADO)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HU 6.2 y 6.3 · Caminata y puestos especiales",
+      "item": [
+        {
+          "name": "Sugerencia con minutos caminando",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{urlBase}}/api/sugerencia?edificio={{edificio}}",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "sugerencia"
+              ],
+              "query": [
+                {
+                  "key": "edificio",
+                  "value": "{{edificio}}"
+                }
+              ]
+            },
+            "description": "HU 6.2 (German). caminando = línea recta × 1,3 (rodeos), a 75 m por minuto."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae caminando', () => pm.expect(pm.response.json().sugerido.caminando).to.have.keys('metros','minutos'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Poner puestos para motos",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "radar_sesion={{sesion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos/{{estacionamiento}}",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos",
+                "{{estacionamiento}}"
+              ]
+            },
+            "description": "HU 6.3 (German). Enteros de 0 a la capacidad.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motos\": 6,\n  \"movilidadReducida\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sugerir solo con puesto para moto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{urlBase}}/api/sugerencia?edificio={{edificio}}&necesito=motos",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "sugerencia"
+              ],
+              "query": [
+                {
+                  "key": "edificio",
+                  "value": "{{edificio}}"
+                },
+                {
+                  "key": "necesito",
+                  "value": "motos"
+                }
+              ]
+            },
+            "description": "HU 6.3. Solo los que tienen motos > 0 (409 si ninguno)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('tiene motos', () => pm.expect(pm.response.json().sugerido.motos).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: puestos para motos de más (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "radar_sesion={{sesion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{urlBase}}/api/estacionamientos/{{estacionamiento}}",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "estacionamientos",
+                "{{estacionamiento}}"
+              ]
+            },
+            "description": "HU 6.3.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motos\": 99999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error: necesidad que no existe (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{urlBase}}/api/sugerencia?edificio={{edificio}}&necesito=bicicletas",
+              "host": [
+                "{{urlBase}}"
+              ],
+              "path": [
+                "api",
+                "sugerencia"
+              ],
+              "query": [
+                {
+                  "key": "edificio",
+                  "value": "{{edificio}}"
+                },
+                {
+                  "key": "necesito",
+                  "value": "bicicletas"
+                }
+              ]
+            },
+            "description": "HU 6.3."
           },
           "event": [
             {
