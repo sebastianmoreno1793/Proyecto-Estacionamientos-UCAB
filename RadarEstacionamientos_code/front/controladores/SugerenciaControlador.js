@@ -32,6 +32,12 @@ export class SugerenciaControlador extends Controlador {
     return this.muestra("MensajeSugerencia", { sugerencia: r.datos });
   }
 
+  async sugerirPorHorario() {
+    const r = await this.#servicio.sugerirPorHorario();
+    if (!r.ok) return this.muestra("MensajeError", { error: r.error });
+    return this.muestra("MensajeSugerenciaHorario", { sugerencia: r.datos });
+  }
+
   recordarEdificio(edificioId) {
     try {
       localStorage.setItem(SugerenciaControlador.CLAVE_EDIFICIO, edificioId);

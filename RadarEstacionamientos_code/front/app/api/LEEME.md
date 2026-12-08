@@ -15,5 +15,6 @@ La ruta no sabe qué le llega. **El simulador y Postman llaman a estas URL**.
 | `GET`, `POST /api/edificios`, `PATCH`, `DELETE /api/edificios/:id` | `EdificioControlador` |
 | `GET`, `POST /api/vehiculos` | `VehiculoControlador` |
 | `GET /api/sugerencia` | `SugerenciaControlador` |
+| `GET /api/sugerencia/horario` | `SugerenciaControlador` (requiere sesión) |
 | `GET /api/eventos` | `EventoControlador` |
 | `POST /api/pruebas/reiniciar` | `PruebasControlador` (solo desarrollo) |

@@ -7,6 +7,7 @@
 // @HU-5.4 Modificar la capacidad y el estado de un estacionamiento · Sebastian — Prueba PATCH /api/estacionamientos/:id
 // @HU-6.1 Registrar y actualizar el catálogo de edificios UCAB · German — Prueba /api/edificios
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel — Prueba GET /api/sugerencia
+// @HU-7.1 Tomar en cuenta el horario de clases · Prueba GET /api/sugerencia/horario
 // @HU-9.1 Crear una incidencia · Sebastian — Prueba GET y POST /api/incidencias
 // Pruebas de integración: controlador + servicio + repositorio, con el código HTTP que vería Postman
 // o el simulador (las mismas URL y la clave x-clave-sensor). Se corren con: npm test
@@ -193,6 +194,18 @@ describe("GET /api/sugerencia (HU 7.2)", () => {
     assert.equal(r.status, 200);
     assert.ok((await r.json()).sugerido);
     assert.equal((await f.sugerenciaControlador.sugerir(a.peticion("/api/sugerencia?edificio=x"))).status, 404);
+  });
+});
+
+describe("GET /api/sugerencia/horario (HU 7.1)", () => {
+  test("requiere sesión y explica cuando el profesor no ha registrado NRC", async () => {
+    const ruta = "/api/sugerencia/horario";
+    assert.equal((await f.sugerenciaControlador.sugerirPorHorario(a.peticion(ruta))).status, 401);
+
+    const profesor = await a.cookieDe("profesor.prueba@ucab.edu.ve");
+    const r = await f.sugerenciaControlador.sugerirPorHorario(a.peticion(ruta, "GET", undefined, profesor));
+    assert.equal(r.status, 409);
+    assert.match((await r.json()).error, /No tienes horario cargado/);
   });
 });
 

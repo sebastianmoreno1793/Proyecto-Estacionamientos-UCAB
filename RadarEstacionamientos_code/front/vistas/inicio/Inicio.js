@@ -2,6 +2,7 @@
 // @PANTALLA Inicio › Contenido: botones de edificios, tarjeta «Más cerca», total de libres y estacionamientos con su semáforo
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Rejilla de Inicio con libres y estado de cada estacionamiento
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel — Botones de edificios y «Más cerca» en Inicio
+// @HU-7.1 Recomendar por horario · Muestra el estacionamiento apropiado para la próxima clase del usuario
 
 // Pantalla de Inicio (D-007 v2). Junta tres HU en una sola vista, sin textos de relleno:
 //  - HU 7.2: el usuario toca el edificio al que va (chips) y aparece la tarjeta oscura con el
@@ -22,6 +23,7 @@ import { ColoresSemaforo } from "@/vistas/comunes/ColoresSemaforo";
 import { Formato } from "@/vistas/comunes/Formato";
 import { Icono } from "@/vistas/comunes/Iconos";
 import estilos from "@/estilos/formularios.module.css";
+import RecomendacionHorario from "@/vistas/inicio/RecomendacionHorario";
 
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel
@@ -117,6 +119,7 @@ export default function Inicio() {
       {/* Teléfono: todo en una columna. Computador: sugerencia y total a la izquierda, la rejilla a la derecha. */}
       <div className="inicio-cuerpo">
         <div className="inicio-lado">
+          <RecomendacionHorario />
           <div aria-live="polite">
             {sugerencia?.sugerido && (
               <>
