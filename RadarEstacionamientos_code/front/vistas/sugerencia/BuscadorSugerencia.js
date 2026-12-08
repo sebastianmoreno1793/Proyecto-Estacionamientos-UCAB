@@ -72,6 +72,16 @@ export default function BuscadorSugerencia() {
             <h2 id="sugerido-titulo" className={estilos.tituloTarjeta}>
               {resultado.sugerido.nombre}
             </h2>
+            {resultado.sugerido.soloProfesores && (
+              <span className={`${estilos.etiqueta} ${estilos.etiquetaDocente}`}>
+                Estacionamiento exclusivo para docentes
+              </span>
+            )}
+            {resultado.fallbackDocente && (
+              <p className={estilos.avisoFallback} role="status">
+                No hay puestos docentes disponibles; te recomendamos este estacionamiento general cercano.
+              </p>
+            )}
             <p className="nivel">
               <span style={{ background: HAY_PUESTO.color }} aria-hidden="true" />
               {HAY_PUESTO.texto}

@@ -21,6 +21,7 @@ import { SugerenciaControlador } from "@/controladores/SugerenciaControlador";
 import { ColoresSemaforo } from "@/vistas/comunes/ColoresSemaforo";
 import { Formato } from "@/vistas/comunes/Formato";
 import { Icono } from "@/vistas/comunes/Iconos";
+import estilos from "@/estilos/formularios.module.css";
 
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel
@@ -118,20 +119,32 @@ export default function Inicio() {
         <div className="inicio-lado">
           <div aria-live="polite">
             {sugerencia?.sugerido && (
-              <Link
-                href={`/mapa?estacionamiento=${encodeURIComponent(sugerencia.sugerido.id)}`}
-                className="tarjeta-grande tarjeta-noche"
-              >
-                <span className="suave">Más cerca</span>
-                <span className="titulo-tarjeta">{sugerencia.sugerido.nombre}</span>
-                <span className="fila">
-                  <span>
-                    <span className="punto" style={{ background: ColoresSemaforo.HAY_PUESTO.relleno }} aria-hidden="true" />
-                    {Formato.libres(sugerencia.sugerido.libres)}
+              <>
+                <Link
+                  href={`/mapa?estacionamiento=${encodeURIComponent(sugerencia.sugerido.id)}`}
+                  className="tarjeta-grande tarjeta-noche"
+                >
+                  <span className="suave">Más cerca</span>
+                  <span className="titulo-tarjeta">{sugerencia.sugerido.nombre}</span>
+                  {sugerencia.sugerido.soloProfesores && (
+                    <span className={`${estilos.etiqueta} ${estilos.etiquetaDocente}`}>
+                      Estacionamiento exclusivo para docentes
+                    </span>
+                  )}
+                  <span className="fila">
+                    <span>
+                      <span className="punto" style={{ background: ColoresSemaforo.HAY_PUESTO.relleno }} aria-hidden="true" />
+                      {Formato.libres(sugerencia.sugerido.libres)}
+                    </span>
+                    <span className="suave">{Formato.distancia(sugerencia.sugerido.distancia)}</span>
                   </span>
-                  <span className="suave">{Formato.distancia(sugerencia.sugerido.distancia)}</span>
-                </span>
-              </Link>
+                </Link>
+                {sugerencia.fallbackDocente && (
+                  <p className={estilos.avisoFallback} role="status">
+                    No hay puestos docentes disponibles; te recomendamos este estacionamiento general cercano.
+                  </p>
+                )}
+              </>
             )}
             {sugerencia?.error && <p className="mensaje-error">{sugerencia.error}</p>}
             {/* La pantalla /sugerencia muestra además las alternativas (HU 7.2). */}

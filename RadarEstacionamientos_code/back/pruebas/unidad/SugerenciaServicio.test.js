@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { AlmacenEnMemoria } from "../../datos/basedatos/AlmacenEnMemoria.js";
 import { Edificio } from "../../logica/modelos/Edificio.js";
 import { Estacionamiento } from "../../logica/modelos/Estacionamiento.js";
+import { SugerenciaServicio } from "../../logica/servicios/SugerenciaServicio.js";
 import { Fabrica } from "../../Fabrica.js";
 
 let servicios;
@@ -20,6 +21,10 @@ const est = (id, centro, datos = {}) => new Estacionamiento({ id, nombre: id, ca
 const cerca = (datos) => est("cerca", [10.4641, -66.976], datos);
 const lejos = (datos) => est("lejos", [10.47, -66.976], { ocupados: 0, ...datos });
 const ids = (candidatos) => candidatos.map((c) => c.estacionamiento.id);
+const sugerenciaCon = (estacionamientos) => new SugerenciaServicio({
+  edificioRepositorio: { buscarPorId: async () => EDIFICIO },
+  estacionamientoRepositorio: { listar: async () => estacionamientos },
+});
 
 describe("distancias", () => {
   test("0 m entre un punto y él mismo, y unos 111 m por milésima de grado", () => {
@@ -44,8 +49,29 @@ describe("criterio de aceptación: el más cercano con puestos libres", () => {
     assert.deepEqual(ids(servicios.sugerenciaServicio.candidatos(EDIFICIO, [cerca({ activo: false }), lejos()])), ["lejos"]);
   });
 
-  test("considera también los de solo profesores (el rol es la HU 7.3)", () => {
-    assert.equal(ids(servicios.sugerenciaServicio.candidatos(EDIFICIO, [cerca({ soloProfesores: true }), lejos()]))[0], "cerca");
+  test("el profesor prioriza una zona exclusiva disponible aunque la general esté más cerca", async () => {
+    const r = await sugerenciaCon([cerca(), lejos({ soloProfesores: true })]).sugerir("edif", { rol: "profesor" });
+    assert.equal(r.sugerido.id, "lejos");
+    assert.equal(r.sugerido.soloProfesores, true);
+    assert.equal(r.fallbackDocente, false);
+  });
+
+  test("el profesor usa un estacionamiento general cuando todas las zonas docentes están llenas", async () => {
+    const r = await sugerenciaCon([cerca({ soloProfesores: true, ocupados: 50 }), lejos()])
+      .sugerir("edif", { rol: "profesor" });
+    assert.equal(r.sugerido.id, "lejos");
+    assert.equal(r.sugerido.soloProfesores, false);
+    assert.equal(r.fallbackDocente, true);
+  });
+
+  test("estudiante, administrador y usuario sin sesión no reciben zonas exclusivas", async () => {
+    const estacionamientos = [cerca({ soloProfesores: true }), lejos()];
+    for (const usuario of [{ rol: "estudiante" }, { rol: "administrador" }, { rol: "otro" }, null]) {
+      const r = await sugerenciaCon(estacionamientos).sugerir("edif", usuario);
+      assert.equal(r.sugerido.id, "lejos");
+      assert.equal(r.sugerido.soloProfesores, false);
+      assert.equal(r.fallbackDocente, false);
+    }
   });
 
   test("si todo está lleno o cerrado, o el edificio no tiene ubicación o no existe, lo dice", () => {
