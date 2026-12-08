@@ -1,3 +1,6 @@
-# front/pruebas
+# front/pruebas · `npm test`
 
-Pruebas de las notificaciones (HU 8.1, CA1 a CA3). Se corren con `npm test` dentro de `front/`.
+| Carpeta | Qué prueba |
+|---|---|
+| `validadores/` | Cada validador: los mensajes del escenario de la HU 1.1 letra por letra, la placa, la capacidad, el edificio y lo que falta en Reportar |
+| `controladores/` | Cada controlador con un servicio de mentira (`ayuda.js`): qué valida, qué manda por fetch, qué mensaje muestra y adónde redirige; también `NotificacionControlador` (HU 8.1), `SesionUsuario` y `ClienteHttp` |

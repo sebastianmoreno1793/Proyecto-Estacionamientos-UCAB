@@ -1,15 +1,14 @@
 # front/notificaciones · HU 8
 
-`GestorNotificaciones.js` pide el permiso del navegador, recuerda la respuesta y manda la
-notificación de prueba. También muestra avisos de dominio mediante el Service Worker activo.
-`Notificacion.js` modela la notificación; `componentes/Notificaciones.js` administra su
-preferencia.
+`Garita.js` modela la geocerca de entrada UCAB en coordenadas WGS84. `MonitorGarita.js`
+detecta el ingreso, aplica un cooldown y coordina la notificación con el controlador y el
+servicio de sugerencias.
 
-`Garita.js` define la geocerca de entrada UCAB en coordenadas WGS84 `[10.465055, -66.97326]`
-con radio de 50 m. El punto de maqueta en `back/campus/maqueta.json` está en coordenadas de
-imagen y no incluye una calibración para convertirlo a latitud/longitud.
+El monitor cliente está en `../componentes/MonitorUbicacionGarita.js`; observa la ubicación
+solo con el permiso de notificaciones activo. `../controladores/NotificacionControlador.js`
+administra permisos, preferencias y envío mediante el Service Worker.
+`../modelos/Notificacion.js` define el contenido y los datos de destino de cada aviso.
 
-`MonitorGarita.js` observa `watchPosition` solo en la pantalla principal y cuando las
-notificaciones están activadas. Emite un aviso al entrar en la zona, y persiste el último envío
-con un cooldown predeterminado de 30 minutos. En pruebas o demostraciones se puede inyectar
-`cooldownMs` (por ejemplo, `0`) y `reloj` para controlar el tiempo sin esperar.
+El único Service Worker es `../public/sw.js`. El aviso de garita lleva el destino `/mapa` y,
+cuando hay una recomendación, el identificador de estacionamiento en la query
+`?estacionamiento=<id>`.

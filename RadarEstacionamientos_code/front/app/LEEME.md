@@ -1,16 +1,17 @@
-# front/app · pantallas (una carpeta por URL)
+# front/app · rutas (una carpeta por URL)
 
-| Carpeta | URL | Qué es |
+Cada `page.js` **solo monta su vista** (`../vistas/`). La sesión y el rol los revisa `../middleware.js`
+antes de llegar aquí.
+
+| Carpeta | URL | Vista |
 |---|---|---|
-| `page.js` | `/` | Inicio |
-| `mapa/` | `/mapa` | Maqueta del campus |
-| `reportar/` | `/reportar` | Crear una incidencia (HU 9.1) |
-| `perfil/` | `/perfil` | Vehículos, notificaciones, Administrar y Salir |
-| `sugerencia/` | `/sugerencia` | Sugerir estacionamiento (HU 7.2) |
-| `entrar/`, `registro/`, `cuenta/` | `/entrar`, `/registro` | Inicio de sesión y cuenta (HU 1.1) |
-| `admin/` | `/admin/...` | Puestos, Incidencias, Garita y Edificios (solo administrador) |
-| `api/` | `/api/...` | Conecta cada URL con su endpoint en `back/api` |
-| `sin-conexion/` | `/sin-conexion` | Lo que se ve sin internet (PWA) |
+| `page.js` | `/` | `vistas/inicio/Inicio` (incluye recomendación por horario, HU 7.1) |
+| `mapa/` | `/mapa` | `vistas/mapa/MaquetaCampus` |
+| `reportar/` | `/reportar` | `vistas/reportar/FormularioIncidencia` (HU 9.1) |
+| `perfil/` | `/perfil` | `vistas/perfil/PantallaPerfil` |
+| `sugerencia/` | `/sugerencia` | `vistas/sugerencia/BuscadorSugerencia` (HU 7.2) |
+| `entrar/`, `registro/` | `/entrar`, `/registro` | `vistas/cuenta/FormularioCuenta` (HU 1.1) |
+| `admin/` | `/admin/...` | Puestos, Garita y Edificios (solo administrador) |
+| `api/` | `/api/...` | **La ruta del back**: cada `route.js` pasa la petición a su controlador de `back/logica/controladores/` (✅ simulador y Postman) |
 
-`layout.js` es el marco de todas las pantallas; `globals.css` y `formularios.module.css`, los
-estilos (D-007, ver `DESIGN.md`).
+`layout.js` es el marco de todas las pantallas; `manifest.js`, los datos de la PWA.

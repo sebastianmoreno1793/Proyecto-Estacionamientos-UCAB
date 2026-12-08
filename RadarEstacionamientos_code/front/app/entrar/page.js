@@ -1,15 +1,12 @@
-// Pantalla Entrar (/entrar), HU 1.1.
-import { redirect } from "next/navigation";
-import FormularioCuenta from "../cuenta/FormularioCuenta";
-import { obtenerUsuarioActual } from "@/servidor/sesion";
-import estilos from "../formularios.module.css";
+// @PANTALLA Login (/entrar) — la pantalla «Entrar» para iniciar sesión con el correo UCAB
+// @HU-1.1 Crear cuenta con el correo institucional · Samuel — Pantalla «Entrar» para iniciar sesión con el correo UCAB
+// Ruta /entrar · Solo monta su vista. Si ya hay sesión, front/middleware.js manda al Inicio.
+import FormularioCuenta from "@/vistas/cuenta/FormularioCuenta";
+import estilos from "@/estilos/formularios.module.css";
 
 export const metadata = { title: "Entrar" };
 
-// HU 1.1: entrar con el correo institucional.
-export default async function PaginaEntrar() {
-  if (await obtenerUsuarioActual()) redirect("/");
-
+export default function PaginaEntrar() {
   return (
     <main className={estilos.pagina}>
       <h1>Entrar</h1>

@@ -1,4 +1,9 @@
-# back/pruebas · pruebas automáticas
+# back/pruebas · `npm test`
 
-Se corren con `npm test` dentro de `back/`. `criterios_sprint1.test.js` tiene un `describe` por HU
-y un `test` por criterio de aceptación; los demás prueban cada tema en detalle.
+| Carpeta | Qué prueba |
+|---|---|
+| `unidad/` | Una prueba por clase: modelos, tácticas, servicios, el repositorio base y los datos iniciales |
+| `integracion/` | Controlador + servicio + repositorio, con el código HTTP que vería Postman o el simulador (`ayuda.js` arma las peticiones) |
+| `aceptacion/` | `criterios_sprint1.test.js`: un `describe` por HU y cada `test` nombra su criterio (CA) o regla (RN) |
+
+Las pruebas de las **validaciones** están en `front/pruebas/validadores/`, porque las validaciones son del front.

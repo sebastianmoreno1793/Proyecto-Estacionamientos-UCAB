@@ -1,25 +1,17 @@
-// Pantalla Reportar (/reportar): crear una incidencia, HU 9.1.
-import { connection } from "next/server";
-import { redirect } from "next/navigation";
-import { obtenerUsuarioActual } from "@/servidor/sesion";
-import FormularioIncidencia from "./FormularioIncidencia";
-import { listarEstacionamientosActivos } from "@back/logica/estacionamientos/datos";
+// @PANTALLA Reportar (/reportar) — la pantalla para reportar un problema (incidencia)
+// @HU-9.1 Crear una incidencia · Sebastian — Pantalla «Reportar»
+// Ruta /reportar · Solo monta su vista. Desde la tarjeta del mapa llega con ?estacionamiento=<id> y ese
+// ya viene elegido. La sesión la revisa front/middleware.js.
+import FormularioIncidencia from "@/vistas/reportar/FormularioIncidencia";
 
 export const metadata = { title: "Reportar una incidencia" };
 
-// HU 9.1 Crear una incidencia. Desde la tarjeta del mapa llega con
-// `?estacionamiento=<id>`: ese estacionamiento ya viene elegido (un toque menos).
-export default async function PaginaNuevaIncidencia({ searchParams }) {
-  await connection();
-  if (!(await obtenerUsuarioActual())) redirect("/entrar"); // sin sesión el reporte no se puede enviar
-  const estacionamientos = await listarEstacionamientosActivos();
-  const { estacionamiento } = await searchParams;
-  const elegido = estacionamientos.some((e) => e.id === estacionamiento) ? estacionamiento : "";
-
+export default async function PaginaReportar({ searchParams }) {
+  const { estacionamiento = "" } = await searchParams;
   return (
     <main className="pantalla">
       <h1>Reportar</h1>
-      <FormularioIncidencia estacionamientos={estacionamientos} elegido={elegido} />
+      <FormularioIncidencia elegido={estacionamiento} />
     </main>
   );
 }
