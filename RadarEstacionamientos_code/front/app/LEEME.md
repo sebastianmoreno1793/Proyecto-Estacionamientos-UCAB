@@ -5,7 +5,7 @@ antes de llegar aquí.
 
 | Carpeta | URL | Vista |
 |---|---|---|
-| `page.js` | `/` | `vistas/inicio/Inicio` |
+| `page.js` | `/` | `vistas/inicio/Inicio` (incluye recomendación por horario, HU 7.1) |
 | `mapa/` | `/mapa` | `vistas/mapa/MaquetaCampus` |
 | `reportar/` | `/reportar` | `vistas/reportar/FormularioIncidencia` (HU 9.1) |
 | `perfil/` | `/perfil` | `vistas/perfil/PantallaPerfil` |

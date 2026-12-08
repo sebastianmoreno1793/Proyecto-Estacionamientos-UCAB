@@ -5,7 +5,7 @@ de la profesora). Solo dibujan y le avisan a su controlador; no validan ni hacen
 
 | Carpeta | Pantallas y mensajes |
 |---|---|
-| `inicio/` | `Inicio` (sugerencia, total y estacionamientos, HU 4.2 y 7.2) |
+| `inicio/` | `Inicio`, `RecomendacionHorario` (HU 7.1: recomendación por la próxima clase), sugerencia, total y estacionamientos (HU 4.2 y 7.2) |
 | `mapa/` | `MaquetaCampus`, `PanelPuestos`, `TarjetaEstacionamiento` (HU 5.1 y 4.2), `Encuadre` (zoom y posición de la maqueta) |
 | `reportar/` | `FormularioIncidencia` · `MensajeIncidenciaCreada` · `MensajeEstacionamientoCerrado` · `AspectoIncidencia` (HU 9.1) |
 | `perfil/` | `PantallaPerfil` · `FormularioVehiculo` · `MensajeVehiculoRegistrado` (HU 2.1) |

@@ -56,6 +56,85 @@ describe("criterio de aceptación: el más cercano con puestos libres", () => {
   });
 });
 
+describe("HU 7.1: recomendación según el horario", () => {
+  const estudiante = "horario@est.ucab.edu.ve";
+
+  test("recomienda el estacionamiento cercano al edificio de la próxima clase", async () => {
+    await servicios.nrcServicio.registrar(estudiante, { nrc: "10422" });
+    await servicios.nrcServicio.asignarUbicacion(estudiante, "10422", { edificioId: "edif-aulas", aula: "A-204" });
+
+    const r = await servicios.sugerenciaServicio.sugerirPorHorario(
+      estudiante,
+      new Date("2026-12-07T08:45:00-04:00"),
+    );
+
+    assert.equal(r.edificio.nombre, "Edificio de Aulas");
+    assert.equal(r.clase.materia, "Bases de Datos II");
+    assert.equal(r.clase.aula, "A-204");
+    assert.equal(r.clase.porEmpezar, true);
+    assert.ok(r.sugerido.libres > 0 && r.sugerido.distancia >= 0);
+  });
+
+  test("en empate de distancia prioriza el estacionamiento con más puestos libres", () => {
+    const servicio = servicios.sugerenciaServicio;
+    const mismoCentro = [10.4641, -66.976];
+    const resultado = servicio.candidatos(EDIFICIO, [
+      est("menos-libres", mismoCentro, { ocupados: 48 }),
+      est("mas-libres", mismoCentro, { ocupados: 40 }),
+    ], { incluirSoloProfesores: false });
+
+    assert.deepEqual(ids(resultado), ["mas-libres", "menos-libres"]);
+  });
+
+  test("excluye estacionamientos llenos, solo para profesores y con polígonos inválidos", () => {
+    const servicio = servicios.sugerenciaServicio;
+    const resultado = servicio.candidatos(EDIFICIO, [
+      est("lleno", [10.4641, -66.976], { ocupados: 50 }),
+      est("profesores", [10.4641, -66.976], { soloProfesores: true }),
+      est("sin-poligono", [10.4641, -66.976], { poligono: [] }),
+      lejos(),
+    ], { incluirSoloProfesores: false });
+
+    assert.deepEqual(ids(resultado), ["lejos"]);
+    assert.throws(
+      () => servicio.candidatos(EDIFICIO, [
+        est("lleno", [10.4641, -66.976], { ocupados: 50 }),
+        est("profesores", [10.4641, -66.976], { soloProfesores: true }),
+      ], { incluirSoloProfesores: false }),
+      { motivo: "sin_puestos" },
+    );
+  });
+
+  test("informa cuando el horario está vacío o no quedan clases hoy", async () => {
+    const fechaLunes = new Date("2026-12-07T10:00:00-04:00");
+    await assert.rejects(
+      servicios.sugerenciaServicio.sugerirPorHorario(estudiante, fechaLunes),
+      { motivo: "sin_horario" },
+    );
+
+    await servicios.nrcServicio.registrar(estudiante, { nrc: "10421" });
+    await assert.rejects(
+      servicios.sugerenciaServicio.sugerirPorHorario(estudiante, fechaLunes),
+      { motivo: "sin_clases" },
+    );
+  });
+
+  test("reconoce una clase en curso y no encuentra clases de fin de semana", async () => {
+    const servicio = servicios.sugerenciaServicio;
+    const clase = servicio.seleccionarProximaClase(
+      [{ bloques: [{ dia: "Lunes", inicio: "09:00", fin: "11:00" }] }],
+      new Date("2026-12-07T10:00:00-04:00"),
+    );
+    assert.equal(clase.enCurso, true);
+
+    await servicios.nrcServicio.registrar(estudiante, { nrc: "10421" });
+    await assert.rejects(
+      servicio.sugerirPorHorario(estudiante, new Date("2026-12-12T10:00:00-04:00")),
+      { motivo: "sin_clases" },
+    );
+  });
+});
+
 describe("con los datos reales del campus", () => {
   test("para el Edificio de Aulas sugiere uno abierto con puestos y hasta dos alternativas", async () => {
     const r = await servicios.sugerenciaServicio.sugerir("edif-aulas");

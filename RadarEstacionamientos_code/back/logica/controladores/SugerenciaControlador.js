@@ -3,19 +3,30 @@
 //   GET /api/sugerencia?edificio=edif-aulas
 //   200 → { edificio, sugerido: { id, nombre, libres, capacidad, distancia }, alternativas: [...] }
 //   404 → el edificio no existe · 409 → sin ubicación, o todo lleno o cerrado
-// No pide sesión: como el mapa, solo muestra datos públicos (sin placas ni correos).
+//   GET /api/sugerencia/horario (con sesión) → recomendación según la próxima clase del usuario
+// La sugerencia manual no pide sesión; la recomendación por horario sí.
 import { Controlador } from "./Controlador.js";
 
 export class SugerenciaControlador extends Controlador {
+  #acceso;
   #servicio;
 
-  constructor({ sugerenciaServicio }) {
+  constructor({ controlDeAcceso, sugerenciaServicio }) {
     super();
+    this.#acceso = controlDeAcceso;
     this.#servicio = sugerenciaServicio;
   }
 
   estadosPorMotivo() {
-    return { no_existe: 404, sin_ubicacion: 409, sin_puestos: 409 };
+    return {
+      no_existe: 404,
+      sin_ubicacion: 409,
+      sin_puestos: 409,
+      sin_usuario: 401,
+      sin_horario: 409,
+      sin_clases: 409,
+      fecha_invalida: 400,
+    };
   }
 
   // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel
@@ -23,5 +34,12 @@ export class SugerenciaControlador extends Controlador {
   async sugerir(peticion) {
     const edificio = new URL(peticion.url).searchParams.get("edificio");
     return this.atender(async () => this.responder(await this.#servicio.sugerir(edificio)));
+  }
+
+  // @HU-7.1 Recomendar por horario · Solo consulta el horario asociado a la sesión autenticada.
+  async sugerirPorHorario(peticion) {
+    const usuario = await this.#acceso.usuarioDe(peticion);
+    if (!usuario) return this.sinSesion("Inicia sesión para recomendar un estacionamiento según tu horario.");
+    return this.atender(async () => this.responder(await this.#servicio.sugerirPorHorario(usuario.correo)));
   }
 }
