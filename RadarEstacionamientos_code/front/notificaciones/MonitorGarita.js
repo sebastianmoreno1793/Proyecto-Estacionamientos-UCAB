@@ -1,9 +1,17 @@
+// @HU-8.2 Recibir el aviso al pasar por la garita · Manuel — Detecta entrada a la garita con cooldown y envía notificación push
+// @HU-8.3 Abrir el mapa con el estacionamiento sugerido · Manuel — Adjunta la ruta de destino al mapa al tocar la notificación
 import {
   NotificacionControlador,
   notificacionControlador,
 } from "../controladores/NotificacionControlador.js";
+// @HU-8.2 Recibir el aviso al pasar por la garita · Manuel — Detecta entrada a la garita con cooldown y envía notificación push
+// @HU-8.3 Abrir el mapa con el estacionamiento sugerido · Manuel — Adjunta la ruta de destino al mapa al tocar la notificación
 import { SugerenciaServicio } from "../servicios/SugerenciaServicio.js";
+// @HU-8.2 Recibir el aviso al pasar por la garita · Manuel — Detecta entrada a la garita con cooldown y envía notificación push
+// @HU-8.3 Abrir el mapa con el estacionamiento sugerido · Manuel — Adjunta la ruta de destino al mapa al tocar la notificación
 import { Notificacion } from "../modelos/Notificacion.js";
+// @HU-8.2 Recibir el aviso al pasar por la garita · Manuel — Detecta entrada a la garita con cooldown y envía notificación push
+// @HU-8.3 Abrir el mapa con el estacionamiento sugerido · Manuel — Adjunta la ruta de destino al mapa al tocar la notificación
 import { GARITA_ENTRADA_UCAB } from "./Garita.js";
 
 export class MonitorGarita {

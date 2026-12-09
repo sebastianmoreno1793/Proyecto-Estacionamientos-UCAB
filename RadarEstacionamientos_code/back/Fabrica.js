@@ -29,6 +29,7 @@ import { GaritaServicio } from "./logica/servicios/GaritaServicio.js";
 import { IncidenciaServicio } from "./logica/servicios/IncidenciaServicio.js";
 import { NrcServicio } from "./logica/servicios/NrcServicio.js";
 import { PruebasServicio } from "./logica/servicios/PruebasServicio.js";
+import { ReporteAfluenciaServicio } from "./logica/servicios/ReporteAfluenciaServicio.js";
 import { SugerenciaServicio } from "./logica/servicios/SugerenciaServicio.js";
 import { VehiculoServicio } from "./logica/servicios/VehiculoServicio.js";
 import { AvisoControlador } from "./logica/controladores/AvisoControlador.js";
@@ -41,6 +42,7 @@ import { GaritaControlador } from "./logica/controladores/GaritaControlador.js";
 import { IncidenciaControlador } from "./logica/controladores/IncidenciaControlador.js";
 import { NrcControlador } from "./logica/controladores/NrcControlador.js";
 import { PruebasControlador } from "./logica/controladores/PruebasControlador.js";
+import { ReporteControlador } from "./logica/controladores/ReporteControlador.js";
 import { SugerenciaControlador } from "./logica/controladores/SugerenciaControlador.js";
 import { VehiculoControlador } from "./logica/controladores/VehiculoControlador.js";
 
@@ -104,6 +106,7 @@ export class Fabrica {
       incidenciaServicio: new IncidenciaServicio({ ...repositorios, eventos }),
       nrcServicio: new NrcServicio(repositorios),
       pruebasServicio: new PruebasServicio({ ...repositorios, estacionamientoServicio, filtroDeAvisos, monitorDeSensores, vigiaDeDatos, eventos }),
+      reporteAfluenciaServicio: new ReporteAfluenciaServicio(repositorios),
       sugerenciaServicio: new SugerenciaServicio(repositorios),
       vehiculoServicio: new VehiculoServicio(repositorios),
       eventos,
@@ -126,6 +129,7 @@ export class Fabrica {
     this.incidenciaControlador = new IncidenciaControlador(piezas);
     this.nrcControlador = new NrcControlador(piezas);
     this.pruebasControlador = new PruebasControlador(piezas);
+    this.reporteControlador = new ReporteControlador(piezas);
     this.sugerenciaControlador = new SugerenciaControlador(piezas);
     this.vehiculoControlador = new VehiculoControlador(piezas);
   }

@@ -1,3 +1,4 @@
+// @HU-8.2 Recibir el aviso al pasar por la garita · Manuel — Modela el perímetro GPS de la garita de entrada UCAB
 import { distanciaEnMetros } from "../../back/logica/utilidades/geografia.js";
 
 export class Garita {

@@ -48,22 +48,31 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | [2.5](#hu-25--cargar-el-catálogo-de-nrc) Cargar el catálogo de NRC | Samuel | [#32](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/32) |
 | [3.1](#hu-31--recibir-avisos-de-entrada-y-salida) Recibir avisos de entrada y salida | Aaron | [#3](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/3) |
 | [3.2](#hu-32--simular-sensores-y-placas) Simular sensores y placas | Aaron | [#4](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/4) |
+| [3.3](#hu-33--probar-escenarios-hora-pico-lleno-y-vaciado) Probar escenarios: hora pico, lleno y vaciado | Aaron | [#18](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/18) |
 | [4.1](#hu-41--actualizar-el-aforo-con-cada-entrada-o-salida) Actualizar el aforo con cada entrada o salida | Aaron | [#5](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/5) |
 | [4.2](#hu-42--consultar-el-semáforo-de-ocupación) Consultar el semáforo de ocupación | Aaron | [#6](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/6) |
+| [4.3](#hu-43--actualizar-el-mapa-al-instante) Actualizar el mapa al instante | Aaron | [#19](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/19) |
+| [4.4](#hu-44--ver-qué-estacionamientos-no-tienen-datos) Ver qué estacionamientos no tienen datos | Aaron | [#29](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/29) |
 | [5.1](#hu-51--consultar-los-estacionamientos-en-el-mapa-del-campus) Consultar los estacionamientos en el mapa del campus | German | [#7](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/7) |
 | [5.4](#hu-54--modificar-la-capacidad-y-el-estado-de-un-estacionamiento) Modificar la capacidad y el estado de un estacionamiento | Sebastian | [#12](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/12) |
 | [6.1](#hu-61--registrar-y-actualizar-el-catálogo-de-edificios-ucab) Registrar y actualizar el catálogo de edificios UCAB | German | [#8](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/8) |
-| [5.2](#hu-52--ver-los-colores-en-vivo) Ver los colores en vivo | German | Sprint 2 |
-| [5.3](#hu-53--ver-el-detalle-de-cada-estacionamiento) Ver el detalle de cada estacionamiento | German | Sprint 2 |
-| [5.5](#hu-55--crear-y-eliminar-un-estacionamiento) Crear y eliminar un estacionamiento | German | Sprint 2 |
-| [6.2](#hu-62--ver-cuánto-se-camina-hasta-el-edificio) Ver cuánto se camina hasta el edificio | German | Sprint 2 |
-| [6.3](#hu-63--filtrar-por-puestos-para-motos-o-movilidad-reducida) Filtrar por puestos para motos o movilidad reducida | German | Sprint 2 |
+| [5.2](#hu-52--ver-los-colores-en-vivo) Ver los colores en vivo | German | [#20](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/20) |
+| [5.3](#hu-53--ver-el-detalle-de-cada-estacionamiento) Ver el detalle de cada estacionamiento | German | [#21](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/21) |
+| [5.5](#hu-55--crear-y-eliminar-un-estacionamiento) Crear y eliminar un estacionamiento | German | [#46](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/46) |
+| [6.2](#hu-62--ver-cuánto-se-camina-hasta-el-edificio) Ver cuánto se camina hasta el edificio | German | [#22](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/22) |
+| [6.3](#hu-63--filtrar-por-puestos-para-motos-o-movilidad-reducida) Filtrar por puestos para motos o movilidad reducida | German | [#23](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/23) |
+| [7.1](#hu-71--tomar-en-cuenta-el-horario-de-clases) Tomar en cuenta el horario de clases | Manuel | [#24](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/24) |
 | [7.2](#hu-72--sugerir-el-estacionamiento-libre-más-cercano) Sugerir el estacionamiento libre más cercano | Manuel | [#9](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/9) |
+| [7.3](#hu-73--priorizar-puestos-docentes-profesor) Priorizar puestos docentes (profesor) | Manuel | [#25](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/25) |
 | [8.1](#hu-81--activar-las-notificaciones) Activar las notificaciones | Manuel | [#10](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/10) |
+| [8.2](#hu-82--recibir-el-aviso-al-pasar-por-la-garita) Recibir el aviso al pasar por la garita | Manuel | [#26](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/26) |
+| [8.3](#hu-83--abrir-el-mapa-con-el-estacionamiento-sugerido) Abrir el mapa con el estacionamiento sugerido | Manuel | [#27](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/27) |
 | [9.1](#hu-91--crear-una-incidencia) Crear una incidencia | Sebastian | [#11](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/11) |
-| [9.2](#hu-92--actualizar-el-estado-de-una-incidencia) Actualizar el estado de una incidencia | Sebastian | Sprint 2 |
-| [9.3](#hu-93--consultar-el-listado-y-el-estado-de-las-incidencias) Consultar el listado y el estado de las incidencias | Sebastian | Sprint 2 |
-| [9.4](#hu-94--eliminar-una-incidencia) Eliminar una incidencia | Sebastian | Sprint 2 |
+| [9.2](#hu-92--actualizar-el-estado-de-una-incidencia) Actualizar el estado de una incidencia | Sebastian | [#28](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/28) |
+| [9.3](#hu-93--consultar-el-listado-y-el-estado-de-las-incidencias) Consultar el listado y el estado de las incidencias | Sebastian | [#47](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/47) |
+| [9.4](#hu-94--eliminar-una-incidencia) Eliminar una incidencia | Sebastian | [#48](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/48) |
+| [10.2](#hu-102--ver-gráficos-de-ocupación-por-hora-y-día) Ver gráficos de ocupación por hora y día | Sebastian | [#30](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/30) |
+| [10.3](#hu-103--descargar-reportes-en-pdf-o-csv) Descargar reportes en PDF o CSV | Sebastian | [#31](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/31) |
 
 ---
 
@@ -390,7 +399,60 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | Pruebas de integración | [api.test.js](../back/pruebas/integracion/api.test.js#L6) | Prueba GET /api/estacionamientos |
 | Pruebas de aceptación | [criterios_sprint1.test.js](../back/pruebas/aceptacion/criterios_sprint1.test.js#L6) | Prueba el criterio de aceptación del semáforo |
 
-**Qué hace.** El modelo `Semaforo` decide (D-009): verde «Hay puesto» con al menos un libre, rojo «No hay puesto» sin libres, gris «Cerrado». Viaja en `EstacionamientoDTO.semaforo`; el front solo elige los colores (`ColoresSemaforo`).
+**Qué hace.** `Semaforo` decide (D-009): verde «Hay puesto» con al menos un libre, rojo «No hay puesto» sin libres, gris «Cerrado». Viaja en `EstacionamientoDTO.semaforo`; el front solo elige los colores (`ColoresSemaforo`).
+
+---
+
+## HU 3.3 · Probar escenarios: hora pico, lleno y vaciado
+
+**Responsable:** Aaron · **Issue:** [#18](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/18) · **Etiqueta:** `@HU-3.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Simulador · vista | [PanelDeControl.js](../../RadarEstacionamientos_simulador/componentes_visuales/PanelDeControl.js) | Botones de escenarios y resultado de verificación |
+| Simulador · controlador | [SimuladorControlador.js](../../RadarEstacionamientos_simulador/controladores/SimuladorControlador.js) | Ejecuta hora pico, llenar, fin de clases y vaciado |
+| Simulador · escenarios | [GeneradorDeEscenarios.js](../../RadarEstacionamientos_simulador/escenarios_prueba/GeneradorDeEscenarios.js) | Genera la secuencia de avisos de cada escenario |
+| Simulador · verificador | [VerificadorDeEscenarios.js](../../RadarEstacionamientos_simulador/escenarios_prueba/VerificadorDeEscenarios.js) | Comprueba contra la app si el aforo final quedó correcto |
+| Pruebas (simulador) | [escenarios.test.js](../../RadarEstacionamientos_simulador/pruebas_automaticas/escenarios.test.js) | Prueba generación y verificación de escenarios |
+| Pruebas de aceptación | [criterios_sprint2_aaron.test.js](../back/pruebas/aceptacion/criterios_sprint2_aaron.test.js) | Prueba escenarios completos contra la API del back |
+
+**Qué hace.** Al ejecutar hora pico, llenar o vaciar el campus en el simulador, `VerificadorDeEscenarios` consulta el estado resultante en la app base y reporta si cada estacionamiento cumplió las reglas esperadas.
+
+---
+
+## HU 4.3 · Actualizar el mapa al instante
+
+**Responsable:** Aaron · **Issue:** [#19](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/19) · **Etiqueta:** `@HU-4.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/eventos/route.js) | Stream Server-Sent Events `/api/eventos` |
+| Front · vista | [MaquetaCampus.js](../front/vistas/mapa/MaquetaCampus.js) | Aplica cada cambio en vivo y recarga al volver a la pestaña |
+| Front · servicio | [EventosEnVivoServicio.js](../front/servicios/EventosEnVivoServicio.js) | Escucha `EventSource` y maneja `visibilitychange` (celular dormido) |
+| Back · servicio | [EventosEnVivoServicio.js](../back/logica/servicios/EventosEnVivoServicio.js) | Emite eventos `AVISO` y `ESTACIONAMIENTO` sin datos personales |
+| Pruebas (front) | [EnVivoYSinDatos.test.js](../front/pruebas/controladores/EnVivoYSinDatos.test.js) | Prueba reconexión y actualización al volver |
+| Pruebas de aceptación | [criterios_sprint2_aaron.test.js](../back/pruebas/aceptacion/criterios_sprint2_aaron.test.js) | Prueba stream SSE sin caché ni fugas |
+
+**Qué hace.** El mapa se actualiza en tiempo real vía SSE (`/api/eventos`) y se resincroniza automáticamente si el navegador/teléfono durmió la pestaña.
+
+---
+
+## HU 4.4 · Ver qué estacionamientos no tienen datos
+
+**Responsable:** Aaron · **Issue:** [#29](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/29) · **Etiqueta:** `@HU-4.4`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Back · táctica | [VigiaDeDatos.js](../back/logica/tacticas/VigiaDeDatos.js) | Detecta sensor sin avisos o con fallas y avisa cambios |
+| Back · servicio | [EstacionamientoServicio.js](../back/logica/servicios/EstacionamientoServicio.js) | Marca `sinDatos` y revisa sensores cada minuto desde `Fabrica.js` |
+| Back · DTO | [EstacionamientoDTO.js](../back/logica/dto/EstacionamientoDTO.js) | Expone `sinDatos: { motivo, ultimoAviso, minutosSinAviso }` |
+| Front · controlador | [EstacionamientoControlador.js](../front/controladores/EstacionamientoControlador.js) | Excluye los «sin datos» del total y ordena el listado |
+| Front · vista | [ColoresSemaforo.js](../front/vistas/comunes/ColoresSemaforo.js) | Estilo visual «Sin datos» (gris punteado, respetando D-009) |
+| Front · vista | [Inicio.js](../front/vistas/inicio/Inicio.js), [PanelPuestos.js](../front/vistas/mapa/PanelPuestos.js), [TarjetaEstacionamiento.js](../front/vistas/mapa/TarjetaEstacionamiento.js) | Muestra advertencia y motivo sin sumar cifras dudosas |
+| Pruebas (front) | [EnVivoYSinDatos.test.js](../front/pruebas/controladores/EnVivoYSinDatos.test.js) | Prueba totales, orden y textos de «Sin datos» |
+| Pruebas de aceptación | [criterios_sprint2_aaron.test.js](../back/pruebas/aceptacion/criterios_sprint2_aaron.test.js) | Prueba detección, aviso SSE y recuperación al llegar un aviso bueno |
+
+**Qué hace.** Combina `MonitorDeSensores` y `FiltroDeAvisos` en `VigiaDeDatos`: si un sensor deja de avisar o falla, su estacionamiento aparece en gris punteado como «Sin datos» sin falsear el conteo del campus.
 
 ---
 
@@ -632,6 +694,39 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 
 ---
 
+## HU 7.1 · Tomar en cuenta el horario de clases
+
+**Responsable:** Manuel · **Issue:** [#24](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/24) · **Etiqueta:** `@HU-7.1`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/sugerencia/horario/route.js#L1) | Expone `GET /api/sugerencia/horario` para el usuario autenticado |
+| Front · vista | [RecomendacionHorario.js](../front/vistas/inicio/RecomendacionHorario.js#L2) | Tarjeta en Inicio con el estacionamiento sugerido para la próxima clase |
+| Front · controlador | [SugerenciaControlador.js](../front/controladores/SugerenciaControlador.js) | Solicita `sugerirPorHorario()` |
+| Front · servicio | [SugerenciaServicio.js](../front/servicios/SugerenciaServicio.js) | `fetch GET /api/sugerencia/horario` |
+| Back · controlador | [SugerenciaControlador.js](../back/logica/controladores/SugerenciaControlador.js) | Valida sesión (401) y atiende `sugerirPorHorario` |
+| Back · servicio | [SugerenciaServicio.js](../back/logica/servicios/SugerenciaServicio.js) | Selecciona clase en curso o próxima del día y recomienda estacionamiento |
+| Pruebas de unidad | [SugerenciaServicio.test.js](../back/pruebas/unidad/SugerenciaServicio.test.js) | Prueba selección de clase en Caracas y ventana de anticipación |
+| Pruebas de integración | [api.test.js](../back/pruebas/integracion/api.test.js) | Prueba `GET /api/sugerencia/horario` |
+
+**Qué hace.** Revisa los NRC del usuario (`NrcRepositorio`), ubica su próxima clase del día con edificio asignado y recomienda el estacionamiento abierto más cercano.
+
+---
+
+## HU 7.3 · Priorizar puestos docentes (profesor)
+
+**Responsable:** Manuel · **Issue:** [#25](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/25) · **Etiqueta:** `@HU-7.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Front · vista | [Inicio.js](../front/vistas/inicio/Inicio.js) y [BuscadorSugerencia.js](../front/vistas/sugerencia/BuscadorSugerencia.js) | Etiqueta «Estacionamiento exclusivo para docentes» y aviso de respaldo general |
+| Back · servicio | [SugerenciaServicio.js](../back/logica/servicios/SugerenciaServicio.js) | Prioriza `soloProfesores` solo cuando el usuario tiene rol `profesor` |
+| Back · DTO | [SugerenciaDTO.js](../back/logica/dto/SugerenciaDTO.js#L2) | Incluye `soloProfesores` y `fallbackDocente` |
+
+**Qué hace.** Si el usuario es profesor, prioriza los estacionamientos exclusivos para docentes; si no tienen cupo, recomienda uno general marcando `fallbackDocente`. Estacionamientos exclusivos nunca se sugieren a estudiantes.
+
+---
+
 ## HU 8.1 · Activar las notificaciones
 
 **Responsable:** Manuel · **Issue:** [#10](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/10) · **Etiqueta:** `@HU-8.1`
@@ -647,6 +742,37 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | Otro | [sw.js](../front/public/sw.js#L1) | Service worker: muestra la notificación de prueba |
 
 **Qué hace.** `NotificacionControlador` pide el permiso del navegador, recuerda la respuesta y manda la notificación de prueba (`Notificacion`).
+
+---
+
+## HU 8.2 · Recibir el aviso al pasar por la garita
+
+**Responsable:** Manuel · **Issue:** [#26](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/26) · **Etiqueta:** `@HU-8.2`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Front · pantalla | [page.js](../front/app/page.js) | Monta `MonitorUbicacionGarita` en Inicio |
+| Front · vista | [MonitorUbicacionGarita.js](../front/componentes/MonitorUbicacionGarita.js#L2) | Inicia monitoreo GPS continuo y muestra alertas |
+| Front · modelo | [Garita.js](../front/notificaciones/Garita.js#L1) | Define geocerca de la garita de entrada UCAB (50 m) |
+| Front · servicio | [MonitorGarita.js](../front/notificaciones/MonitorGarita.js#L1) | Evalúa distancia con cooldown de 30 min y dispara la notificación |
+| Pruebas (front) | [monitor-garita.test.js](../front/pruebas/monitor-garita.test.js) | Prueba detección al entrar a la geocerca y cooldown |
+
+**Qué hace.** Cuando el usuario está llegando al campus (radio de 50 m de la garita UCAB) y tiene notificaciones activas, dispara automáticamente el aviso con el estacionamiento recomendado.
+
+---
+
+## HU 8.3 · Abrir el mapa con el estacionamiento sugerido
+
+**Responsable:** Manuel · **Issue:** [#27](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/27) · **Etiqueta:** `@HU-8.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Service Worker | [sw.js](../front/public/sw.js) | Abre `/mapa?estacionamiento=<id>` al tocar la notificación |
+| Front · controlador | [NotificacionControlador.js](../front/controladores/NotificacionControlador.js) | Pasa la URL de destino al service worker |
+| Front · vista | [MonitorUbicacionGarita.js](../front/componentes/MonitorUbicacionGarita.js#L3) y [MonitorGarita.js](../front/notificaciones/MonitorGarita.js#L2) | Envía al destino `/mapa?estacionamiento=...` |
+| Pruebas (front) | [service-worker.test.js](../front/pruebas/service-worker.test.js) | Prueba evento `notificationclick` hacia el mapa |
+
+**Qué hace.** Al tocar la notificación enviada en la garita, la app/PWA enfoca o abre `/mapa` con ese estacionamiento preseleccionado.
 
 ---
 
@@ -770,6 +896,46 @@ Los componentes de React son la vista; la lógica del front está en controlador
 | Back · servicio | [IncidenciaServicio.js](../back/logica/servicios/IncidenciaServicio.js) | Elimina del repositorio y emite `INCIDENCIA_ELIMINADA` |
 
 **Qué hace.** Solo vigilancia/administración puede eliminar una incidencia desde `/admin/incidencias` (previa confirmación en la interfaz). Si el ID no existe responde 404; al eliminarla desaparece del listado y se avisa por el canal en vivo.
+
+---
+
+## HU 10.2 · Ver gráficos de ocupación por hora y día
+
+**Responsable:** Sebastian · **Issue:** [#30](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/30) · **Etiqueta:** `@HU-10.2`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/reportes/afluencia/route.js#L1) | Expone `GET /api/reportes/afluencia` con filtros por estacionamiento y día |
+| Front · pantalla | [page.js](../front/app/admin/reportes/page.js#L2) | Pantalla `/admin/reportes` (solo administrador) |
+| Front · vista | [PantallaReportes.js](../front/vistas/admin/PantallaReportes.js#L3) | Filtros, métricas resumen y gráficos SVG por hora y por día |
+| Front · vista | [MenuAdmin.js](../front/vistas/comunes/MenuAdmin.js#L5) | Enlace «Reportes» en la barra de Administración |
+| Front · controlador | [ReporteControlador.js](../front/controladores/ReporteControlador.js#L1) | Carga métricas y construye enlaces de exportación |
+| Front · servicio | [ReporteServicio.js](../front/servicios/ReporteServicio.js#L1) | Consulta `/api/reportes/afluencia` |
+| Back · controlador | [ReporteControlador.js](../back/logica/controladores/ReporteControlador.js#L1) | Verifica sesión/rol administrador (`401`/`403`) y responde métricas |
+| Back · servicio | [ReporteAfluenciaServicio.js](../back/logica/servicios/ReporteAfluenciaServicio.js#L1) | Agrega entradas, salidas y ocupación estimada por hora (07:00–20:00) y día |
+| Back · DTO | [ReporteAfluenciaDTO.js](../back/logica/dto/ReporteAfluenciaDTO.js#L1) | Estructura de resumen, series por hora, por día y por estacionamiento |
+| Pruebas (front) | [ReporteControlador.test.js](../front/pruebas/controladores/ReporteControlador.test.js#L1) | Prueba consulta y errores de formato |
+| Pruebas de unidad | [ReporteAfluenciaServicio.test.js](../back/pruebas/unidad/ReporteAfluenciaServicio.test.js#L1) | Prueba agregación horaria/diaria y filtros válidos/inválidos |
+| Pruebas de integración | [reportes.test.js](../back/pruebas/integracion/reportes.test.js#L1) | Prueba `401`, `403` y `200` en `/api/reportes/afluencia` |
+
+**Qué hace.** En `/admin/reportes`, el administrador filtra por estacionamiento y día y visualiza gráficos de barras SVG por hora (07:00–20:00) y por día (Lunes–Sábado) junto con la hora pico y el detalle por estacionamiento.
+
+---
+
+## HU 10.3 · Descargar reportes en PDF o CSV
+
+**Responsable:** Sebastian · **Issue:** [#31](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/31) · **Etiqueta:** `@HU-10.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/reportes/afluencia/exportar/route.js#L1) | Expone `GET /api/reportes/afluencia/exportar?formato=csv|pdf` |
+| Front · vista | [PantallaReportes.js](../front/vistas/admin/PantallaReportes.js#L4) | Botones «Descargar CSV» y «Descargar PDF» con filtros aplicados |
+| Back · controlador | [ReporteControlador.js](../back/logica/controladores/ReporteControlador.js#L2) | Valida administrador y devuelve archivo con `Content-Disposition: attachment` |
+| Back · servicio | [ReporteAfluenciaServicio.js](../back/logica/servicios/ReporteAfluenciaServicio.js#L2) | Genera CSV UTF-8 BOM y PDF 1.4 binario nativo sin dependencias |
+| Pruebas de unidad | [ReporteAfluenciaServicio.test.js](../back/pruebas/unidad/ReporteAfluenciaServicio.test.js#L2) | Valida contenido CSV y firma binaria `%PDF-1.4` / `%%EOF` |
+| Pruebas de integración | [reportes.test.js](../back/pruebas/integracion/reportes.test.js#L2) | Prueba descarga `csv`, `pdf` y error `400` en formato inválido |
+
+**Qué hace.** Genera y descarga el reporte de afluencia filtrado en formato **CSV** (compatible con Excel, UTF-8 BOM) o **PDF 1.4** directamente desde el servidor sin librerías externas de pago (D-005).
 
 ---
 

@@ -1,4 +1,5 @@
 "use client";
+// @HU-7.1 Tomar en cuenta el horario de clases · Manuel — Tarjeta en Inicio con recomendación según la próxima clase de hoy
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";

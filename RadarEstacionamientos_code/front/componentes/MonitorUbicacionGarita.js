@@ -1,4 +1,6 @@
 "use client";
+// @HU-8.2 Recibir el aviso al pasar por la garita · Manuel — Monitorea geolocalización y dispara la notificación al acercarse a la garita
+// @HU-8.3 Abrir el mapa con el estacionamiento sugerido · Manuel — Enlaza la notificación con el estacionamiento recomendado en el mapa
 
 import { useEffect, useState } from "react";
 import {
