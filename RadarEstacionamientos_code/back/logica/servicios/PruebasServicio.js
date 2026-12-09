@@ -8,7 +8,10 @@ export class PruebasServicio {
   #monitor;
   #eventos;
 
-  constructor({ estacionamientoRepositorio, estacionamientoServicio, filtroDeAvisos, monitorDeSensores, eventos }) {
+  #vigia;
+
+  constructor({ estacionamientoRepositorio, estacionamientoServicio, filtroDeAvisos, monitorDeSensores, vigiaDeDatos = null, eventos }) {
+    this.#vigia = vigiaDeDatos;
     this.#repositorio = estacionamientoRepositorio;
     this.#estacionamientoServicio = estacionamientoServicio;
     this.#filtro = filtroDeAvisos;
@@ -20,6 +23,7 @@ export class PruebasServicio {
     await this.#repositorio.reiniciarDatosDeEjemplo();
     this.#filtro.reiniciar();
     this.#monitor.reiniciar();
+    this.#vigia?.reiniciar();
     const estacionamientos = await this.#estacionamientoServicio.listar();
     this.#eventos.emitir("REINICIO", { estacionamientos });
     return estacionamientos;

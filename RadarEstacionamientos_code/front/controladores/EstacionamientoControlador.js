@@ -1,5 +1,6 @@
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Control del mapa y del Inicio: trae los estacionamientos y los mantiene en vivo
 // @HU-5.4 Modificar la capacidad y el estado de un estacionamiento · Sebastian — Control de Administrar › Puestos: valida y guarda capacidad y estado
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Los «sin datos» no suman al total ni encabezan la lista
 // Controlador (front) · Estacionamientos.
 import { Controlador } from "./Controlador.js";
 import { CambioDeEstacionamientoDTO } from "../dto/CambioDeEstacionamientoDTO.js";
@@ -20,9 +21,25 @@ export class EstacionamientoControlador extends Controlador {
   }
 
   // @HU-4.2 Consultar el semáforo de ocupación · Aaron — orden de la lista «¿Dónde hay puesto?»
-  // Primero los abiertos, del que tiene más libres al que tiene menos; los cerrados al final.
+  // Primero los abiertos, del que tiene más libres al que tiene menos; luego los abiertos «sin datos»
+  // (HU 4.4: su cifra puede ser vieja) y los cerrados al final.
   static ordenarPorLibres(estacionamientos) {
-    return [...estacionamientos].sort((a, b) => Number(b.activo) - Number(a.activo) || b.libres - a.libres);
+    const grupo = (e) => (!e.activo ? 2 : e.sinDatos ? 1 : 0);
+    return [...estacionamientos].sort((a, b) => grupo(a) - grupo(b) || b.libres - a.libres);
+  }
+
+  // @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron
+  // Cifras del campus: { total, conDatos, conPuesto, sinDatos }. Solo cuentan los abiertos con datos
+  // confiables; los «sin datos» se cuentan aparte para decirlo en pantalla.
+  static resumen(estacionamientos) {
+    const abiertos = (estacionamientos ?? []).filter((e) => e.activo);
+    const conDatos = abiertos.filter((e) => !e.sinDatos);
+    return {
+      total: conDatos.reduce((suma, e) => suma + e.libres, 0),
+      conDatos: conDatos.length,
+      conPuesto: conDatos.filter((e) => e.libres > 0).length,
+      sinDatos: abiertos.length - conDatos.length,
+    };
   }
 
   // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Devuelve { ok, estacionamientos, error }.

@@ -20,7 +20,7 @@ const URL_APP_BASE = process.env.NEXT_PUBLIC_URL_APP_BASE ?? "http://localhost:3
 export default function PaginaSimulador() {
   const [controlador] = useState(() => new SimuladorControlador());
   const estado = useSyncExternalStore(controlador.suscribir, controlador.instantanea, controlador.instantanea);
-  const { estacionamientos, incidencias, conexion, seleccionado, placa, registro, tarea, ordenes } = estado;
+  const { estacionamientos, incidencias, conexion, seleccionado, placa, registro, tarea, verificacion, ordenes } = estado;
   const [menuAbierto, setMenuAbierto] = useState(true);
 
   // Canal en vivo de la app base mientras la página está abierta.
@@ -105,6 +105,7 @@ export default function PaginaSimulador() {
           placa={placa}
           registro={registro}
           tarea={tarea}
+          verificacion={verificacion}
           acciones={controlador.acciones}
         />
       </div>

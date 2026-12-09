@@ -3,6 +3,8 @@
 // @HU-2.2 Marcar estacionamientos favoritos · Samuel — Carga favoritos del usuario y permite marcarlos/quitarlos desde el mapa
 // @HU-5.1 Consultar los estacionamientos en el mapa del campus · German — Dibuja el mapa con el nombre de cada estacionamiento
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — En el mapa, muestra libres y el estado en texto
+// @HU-4.3 Actualizar el mapa al instante · Aaron — Aplica cada cambio del canal en vivo sin recargar y se pone al día al volver
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Pinta «Sin datos» (gris punteado) en vez de verde o rojo
 
 // Maqueta del Campus Montalbán vista desde arriba (D-007 › Maqueta) con el semáforo de dos
 // estados encima (HU 4.2, D-009), en vivo (base de la HU 4.3).
@@ -107,6 +109,9 @@ export default function MaquetaCampus() {
         }
       },
       {
+        // HU 4.3: al volver a la pestaña (o desbloquear el celular) se pide todo otra vez, porque el
+        // navegador pudo haber dormido el canal sin avisar y perderse cambios. [en-vivo]
+        alVolver: cargar,
         // Marca la conexión «En vivo» y, si venía de un corte, recarga todo (pudo haber cambios). [en-vivo]
         alConectar: () => {
           setConexion("en-vivo");
@@ -289,6 +294,7 @@ export default function MaquetaCampus() {
                   const clases = ["zona-estacionamiento"];
                   if (est.id === elegido) clases.push("elegida");
                   if (latiendo?.id === est.id) clases.push("latido");
+                  if (ColoresSemaforo.sinDatos(est)) clases.push("sin-datos");
                   return (
                     <polygon
                       key={latiendo?.id === est.id ? `${est.id}-${latiendo.vez}` : est.id}
@@ -316,13 +322,18 @@ export default function MaquetaCampus() {
                     className={`pildora${detalle ? "" : " compacta"}${est.id === elegido ? " elegida" : ""}`}
                     style={{ left: proyeccion.etiqueta[0], top: proyeccion.etiqueta[1], "--color": nivel.color, "--escala": 1 / vista.s }}
                     onClick={() => fueToque() && elegir(est.id)}
-                    aria-label={`${est.etiqueta ?? est.nombre}: ${nivel.texto}${est.activo ? `, ${Formato.libres(est.libres)}` : ""}`}
+                    aria-label={`${est.etiqueta ?? est.nombre}: ${nivel.texto}${
+                      ColoresSemaforo.sinDatos(est) ? `, ${Formato.sinDatos(est.sinDatos)}` : est.activo ? `, ${Formato.libres(est.libres)}` : ""
+                    }`}
                   >
                     {/* Siempre, desde que se abre el mapa: el nombre (HU 5.1 CA1) y debajo los libres con
                         el estado en texto (HU 4.2). Un cerrado dice solo «Cerrado». De lejos, la letra es más chica. */}
                     <span className="pildora-nombre">{est.etiqueta ?? est.nombre}</span>
                     <span className="pildora-estado">
-                      {est.activo ? (
+                      {ColoresSemaforo.sinDatos(est) ? (
+                        // HU 4.4: sin cifra, para que nadie la tome como cierta.
+                        nivel.texto
+                      ) : est.activo ? (
                         <>
                           <b>{est.libres}</b> {est.libres === 1 ? "libre" : "libres"} · {nivel.texto}
                         </>
@@ -371,7 +382,7 @@ export default function MaquetaCampus() {
         <ul className="leyenda" aria-label="Leyenda del semáforo">
           {ColoresSemaforo.LEYENDA.map((n) => (
             <li key={n.nivel}>
-              <span className="muestra" style={{ background: n.relleno, borderColor: n.color }} />
+              <span className={`muestra muestra-${n.nivel}`} style={{ background: n.relleno, borderColor: n.color }} />
               {n.texto}
             </li>
           ))}

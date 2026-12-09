@@ -1,6 +1,7 @@
 "use client";
 // @PANTALLA Mapa › Tarjeta del estacionamiento elegido con «Reportar un problema aquí»
 // @HU-2.2 Marcar estacionamientos favoritos · Samuel — Botón para guardar o quitar el estacionamiento favorito desde la tarjeta
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Avisa que los libres pueden no ser ciertos y desde cuándo
 // @HU-9.1 Crear una incidencia · Sebastian — Tarjeta del estacionamiento con el botón «Reportar un problema aquí»
 
 // Tarjeta del estacionamiento elegido: flota sobre el mapa (DESIGN.md › Mapa, D-007).
@@ -9,6 +10,7 @@
 import Link from "next/link";
 import { ColoresSemaforo } from "@/vistas/comunes/ColoresSemaforo";
 import { Icono } from "@/vistas/comunes/Iconos";
+import { Formato } from "@/vistas/comunes/Formato";
 
 // @HU-9.1 Crear una incidencia · Sebastian
 // Muestra la tarjeta del estacionamiento elegido sobre el mapa: nivel, libres, ocupación y capacidad.
@@ -32,9 +34,16 @@ export default function TarjetaEstacionamiento({ estacionamiento: e, onCerrar, e
         </button>
       </div>
 
+      {ColoresSemaforo.sinDatos(e) && (
+        <p className="tarjeta-sin-datos" role="status">
+          <strong>{Formato.sinDatos(e.sinDatos)}.</strong> Las cifras de abajo son las últimas que llegaron y pueden
+          no ser ciertas.
+          {e.sinDatos.ultimoAviso ? ` Último aviso: ${Formato.fechaHora(e.sinDatos.ultimoAviso)}.` : ""}
+        </p>
+      )}
       {e.activo ? (
         <>
-          <dl className="tarjeta-datos">
+          <dl className={`tarjeta-datos${ColoresSemaforo.sinDatos(e) ? " datos-dudosos" : ""}`}>
             <div>
               <dt>Libres</dt>
               <dd className="cifra">{e.libres}</dd>

@@ -1,6 +1,7 @@
 "use client";
 // @PANTALLA Mapa › Lista «¿Dónde hay puesto?» al lado del mapa (en el celular, la hoja que sube desde abajo)
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Lista «¿Dónde hay puesto?» al lado del mapa
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Dice «Sin datos» en vez de la cifra y no la suma al total
 
 // Lista de "¿dónde hay puesto?" junto al mapa (HU 4.2): de un vistazo, cuántos puestos libres
 // hay en el campus y en cada estacionamiento, del que tiene más al que tiene menos. Los
@@ -10,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EstacionamientoControlador } from "@/controladores/EstacionamientoControlador";
 import { ColoresSemaforo } from "@/vistas/comunes/ColoresSemaforo";
+import { Formato } from "@/vistas/comunes/Formato";
 
 const TEXTO_CONEXION = {
   conectando: "Conectando…",
@@ -52,8 +54,8 @@ function useCifraAnimada(valor) {
 // La usa MaquetaCampus; al tocar un estacionamiento avisa con onElegir.
 export default function PanelPuestos({ estacionamientos, conexion, elegido, onElegir }) {
   const [abierto, setAbierto] = useState(true);
-  const activos = estacionamientos.filter((e) => e.activo);
-  const totalLibres = activos.reduce((suma, e) => suma + e.libres, 0);
+  const resumen = EstacionamientoControlador.resumen(estacionamientos);
+  const totalLibres = resumen.total;
   const total = useCifraAnimada(totalLibres);
   const lista = EstacionamientoControlador.ordenarPorLibres(estacionamientos);
 
@@ -78,6 +80,11 @@ export default function PanelPuestos({ estacionamientos, conexion, elegido, onEl
             <span className="panel-total-texto" aria-live="polite">
               <span className="oculto-visual">{totalLibres} </span>
               {totalLibres === 1 ? "puesto libre" : "puestos libres"} en el campus
+              {resumen.sinDatos > 0 && (
+                <small className="panel-sin-datos">
+                  {" "}· {resumen.sinDatos} sin datos
+                </small>
+              )}
             </span>
           </span>
           <span className="panel-flecha">{abierto ? "Ocultar" : "Ver lista"}</span>
@@ -102,12 +109,14 @@ export default function PanelPuestos({ estacionamientos, conexion, elegido, onEl
                 <span className="panel-nombre">
                   {e.etiqueta ?? e.nombre}
                   <small>
-                    {nivel.texto}
+                    {ColoresSemaforo.sinDatos(e) ? Formato.sinDatos(e.sinDatos) : nivel.texto}
                     {e.soloProfesores ? " · Solo profesores" : ""}
                   </small>
                 </span>
                 <span className="panel-libres">
-                  {e.activo ? (
+                  {ColoresSemaforo.sinDatos(e) ? (
+                    "Sin datos"
+                  ) : e.activo ? (
                     <>
                       <span className="cifra">{e.libres}</span> {e.libres === 1 ? "libre" : "libres"}
                     </>

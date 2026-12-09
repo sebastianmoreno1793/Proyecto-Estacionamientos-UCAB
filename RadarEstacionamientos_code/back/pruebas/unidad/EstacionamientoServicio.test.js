@@ -1,4 +1,5 @@
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Prueba la lista con libres y semáforo
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — La vista pública trae el campo sinDatos (y nada personal)
 // @HU-5.4 Modificar la capacidad y el estado de un estacionamiento · Sebastian — Prueba cambiar capacidad y abrir o cerrar
 // Pruebas de unidad del servicio EstacionamientoServicio. Se corren con: npm test
 import { beforeEach, test } from "node:test";
@@ -25,7 +26,7 @@ test("todos tienen capacidad, forma y semáforo, y empiezan abiertos", async () 
 
 test("lo que sale no trae datos de más (vista pública)", async () => {
   const e = await buscar("est-labs");
-  assert.deepEqual(Object.keys(e).sort(), ["activo", "capacidad", "etiqueta", "id", "libres", "nombre", "ocupados", "poligono", "porcentaje", "semaforo", "soloProfesores"]);
+  assert.deepEqual(Object.keys(e).sort(), ["activo", "capacidad", "etiqueta", "id", "libres", "nombre", "ocupados", "poligono", "porcentaje", "semaforo", "sinDatos", "soloProfesores"]);
 });
 
 test("guarda la capacidad nueva y los libres se calculan con ella", async () => {

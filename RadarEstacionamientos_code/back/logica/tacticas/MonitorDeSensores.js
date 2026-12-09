@@ -25,6 +25,11 @@ export class MonitorDeSensores {
     return this.#tiempoLimiteMs / 60000;
   }
 
+  // Desde cuándo se cuenta a un sensor que nunca avisó (arranque o último reinicio). HU 4.4.
+  get inicio() {
+    return this.#inicio;
+  }
+
   // @HU-3.1 Recibir avisos de entrada y salida · Aaron — reinicia el reloj de ese sensor
   recibioAviso(estacionamientoId, ahora = new Date()) {
     this.#ultimoAviso.set(estacionamientoId, ahora);

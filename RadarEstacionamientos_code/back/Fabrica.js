@@ -18,6 +18,7 @@ import { AutenticadorDeSensores } from "./logica/tacticas/AutenticadorDeSensores
 import { ControlDeAcceso } from "./logica/tacticas/ControlDeAcceso.js";
 import { FiltroDeAvisos } from "./logica/tacticas/FiltroDeAvisos.js";
 import { MonitorDeSensores } from "./logica/tacticas/MonitorDeSensores.js";
+import { VigiaDeDatos } from "./logica/tacticas/VigiaDeDatos.js";
 import { AforoServicio } from "./logica/servicios/AforoServicio.js";
 import { CuentaServicio } from "./logica/servicios/CuentaServicio.js";
 import { EdificioServicio } from "./logica/servicios/EdificioServicio.js";
@@ -45,10 +46,27 @@ import { VehiculoControlador } from "./logica/controladores/VehiculoControlador.
 
 export class Fabrica {
   // La única Fábrica de la app (la usan las rutas).
+  static REVISION_DE_SENSORES_MS = 60000;
+
   static obtener() {
-    globalThis.__radarFabrica ??= new Fabrica();
+    if (!globalThis.__radarFabrica) {
+      globalThis.__radarFabrica = new Fabrica();
+      globalThis.__radarFabrica.vigilarSensores();
+    }
     return globalThis.__radarFabrica;
   }
+
+  // HU 4.4: cada minuto revisa qué estacionamientos se quedaron sin datos (o los recuperaron) y lo
+  // avisa por el canal en vivo. Solo la Fábrica de la app lo enciende; las pruebas lo llaman a mano.
+  vigilarSensores(cadaMs = Fabrica.REVISION_DE_SENSORES_MS) {
+    if (this.#revision) return;
+    this.#revision = setInterval(() => {
+      this.servicios.estacionamientoServicio.revisarDatosDeSensores().catch(() => {});
+    }, cadaMs);
+    this.#revision.unref?.(); // no deja vivo al proceso solo por esto
+  }
+
+  #revision = null;
 
   constructor({ filtro = {}, monitor = {} } = {}) {
     // Repositorios (lo único que toca los datos).
@@ -71,12 +89,13 @@ export class Fabrica {
     // Tácticas de disponibilidad.
     const filtroDeAvisos = new FiltroDeAvisos(repositorios.avisoRechazadoRepositorio, filtro);
     const monitorDeSensores = new MonitorDeSensores(monitor);
+    const vigiaDeDatos = new VigiaDeDatos({ monitorDeSensores, filtroDeAvisos }); // HU 4.4
 
     // Servicios (reglas de negocio de cada HU).
     const cuentaServicio = new CuentaServicio(repositorios);
-    const estacionamientoServicio = new EstacionamientoServicio({ ...repositorios, eventos });
+    const estacionamientoServicio = new EstacionamientoServicio({ ...repositorios, eventos, vigiaDeDatos });
     this.servicios = {
-      aforoServicio: new AforoServicio({ ...repositorios, filtroDeAvisos, monitorDeSensores, eventos }),
+      aforoServicio: new AforoServicio({ ...repositorios, filtroDeAvisos, monitorDeSensores, eventos, estacionamientoServicio }),
       cuentaServicio,
       edificioServicio: new EdificioServicio(repositorios),
       estacionamientoServicio,
@@ -84,7 +103,7 @@ export class Fabrica {
       garitaServicio: new GaritaServicio({ ...repositorios, eventos }),
       incidenciaServicio: new IncidenciaServicio({ ...repositorios, eventos }),
       nrcServicio: new NrcServicio(repositorios),
-      pruebasServicio: new PruebasServicio({ ...repositorios, estacionamientoServicio, filtroDeAvisos, monitorDeSensores, eventos }),
+      pruebasServicio: new PruebasServicio({ ...repositorios, estacionamientoServicio, filtroDeAvisos, monitorDeSensores, vigiaDeDatos, eventos }),
       sugerenciaServicio: new SugerenciaServicio(repositorios),
       vehiculoServicio: new VehiculoServicio(repositorios),
       eventos,
@@ -93,7 +112,7 @@ export class Fabrica {
     // Tácticas de seguridad.
     const autenticadorDeSensores = new AutenticadorDeSensores();
     const controlDeAcceso = new ControlDeAcceso(cuentaServicio);
-    this.tacticas = { autenticadorDeSensores, controlDeAcceso, filtroDeAvisos, monitorDeSensores };
+    this.tacticas = { autenticadorDeSensores, controlDeAcceso, filtroDeAvisos, monitorDeSensores, vigiaDeDatos };
 
     // Controladores (los llaman las rutas).
     const piezas = { ...this.servicios, autenticadorDeSensores, controlDeAcceso };
