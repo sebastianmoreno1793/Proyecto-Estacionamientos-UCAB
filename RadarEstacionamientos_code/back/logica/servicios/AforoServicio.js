@@ -1,5 +1,6 @@
 // @HU-3.1 Recibir avisos de entrada y salida · Aaron — Registra cada entrada o salida con su hora
 // @HU-4.1 Actualizar el aforo con cada entrada o salida · Aaron — Con cada aviso suma o resta un ocupado, pasando por el filtro de avisos
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Un aviso bueno quita el «sin datos»; un sensor con falla lo pone al instante
 // Servicio · Aforo. Coordina el modelo Estacionamiento, sus repositorios y las tácticas de
 // disponibilidad (FiltroDeAvisos y MonitorDeSensores).
 import { ErrorDeNegocio } from "../modelos/ErrorDeNegocio.js";
@@ -15,8 +16,11 @@ export class AforoServicio {
   #filtro;
   #monitor;
   #eventos;
+  #estacionamientoServicio;
 
-  constructor({ estacionamientoRepositorio, movimientoRepositorio, avisoRechazadoRepositorio, filtroDeAvisos, monitorDeSensores, eventos }) {
+  // estacionamientoServicio (opcional) arma el DTO con su «sin datos» (HU 4.4).
+  constructor({ estacionamientoRepositorio, movimientoRepositorio, avisoRechazadoRepositorio, filtroDeAvisos, monitorDeSensores, eventos, estacionamientoServicio = null }) {
+    this.#estacionamientoServicio = estacionamientoServicio;
     this.#estacionamientos = estacionamientoRepositorio;
     this.#movimientos = movimientoRepositorio;
     this.#rechazos = avisoRechazadoRepositorio;
@@ -37,6 +41,8 @@ export class AforoServicio {
     if (!revision.aceptado) {
       if (revision.nuevaFalla) {
         this.#eventos.emitir("SENSOR_CON_FALLA", { estacionamientoId: aviso.estacionamientoId, anomaliasSeguidas: revision.anomaliasSeguidas });
+        // HU 4.4: el mapa marca «Sin datos» en ese momento, no al minuto siguiente.
+        this.#eventos.emitir("ESTACIONAMIENTO", { estacionamiento: this.#aDTO(estacionamiento, ahora) });
       }
       throw new ErrorDeNegocio(revision.mensaje, revision.motivo);
     }
@@ -45,9 +51,15 @@ export class AforoServicio {
     await this.#estacionamientos.guardar(estacionamiento);
     const movimiento = await this.#movimientos.guardar(Movimiento.crear(aviso, ahora));
 
-    const respuesta = { movimiento: MovimientoDTO.desdeModelo(movimiento), estacionamiento: EstacionamientoDTO.desdeModelo(estacionamiento) };
+    const respuesta = { movimiento: MovimientoDTO.desdeModelo(movimiento), estacionamiento: this.#aDTO(estacionamiento, ahora) };
     this.#eventos.emitir("AVISO", respuesta);
     return respuesta;
+  }
+
+  #aDTO(estacionamiento, ahora) {
+    return this.#estacionamientoServicio
+      ? this.#estacionamientoServicio.aDTO(estacionamiento, { ahora })
+      : EstacionamientoDTO.desdeModelo(estacionamiento);
   }
 
   // @HU-3.1 Recibir avisos de entrada y salida · Aaron — los últimos avisos aceptados, el más reciente primero

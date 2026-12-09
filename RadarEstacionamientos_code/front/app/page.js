@@ -5,6 +5,7 @@
 // Ruta / · Solo monta su vista. La sesión la revisa front/middleware.js antes de llegar aquí.
 import Inicio from "@/vistas/inicio/Inicio";
 import Notificaciones from "@/vistas/notificaciones/Notificaciones";
+import MonitorUbicacionGarita from "@/componentes/MonitorUbicacionGarita";
 
 export const metadata = { title: "Radar UCAB" };
 
@@ -15,6 +16,8 @@ export default function PaginaInicio() {
       <Inicio />
       {/* HU 8.1: la primera vez se pide permiso para las notificaciones. */}
       <Notificaciones modo="invitacion" />
+      {/* HU 8.2: el monitor solo se activa si el usuario habilitó notificaciones. */}
+      <MonitorUbicacionGarita />
     </>
   );
 }

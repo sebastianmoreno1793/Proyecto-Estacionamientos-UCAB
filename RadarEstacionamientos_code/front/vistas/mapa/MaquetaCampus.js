@@ -3,6 +3,11 @@
 // @HU-2.2 Marcar estacionamientos favoritos · Samuel — Carga favoritos del usuario y permite marcarlos/quitarlos desde el mapa
 // @HU-5.1 Consultar los estacionamientos en el mapa del campus · German — Dibuja el mapa con el nombre de cada estacionamiento
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — En el mapa, muestra libres y el estado en texto
+// @HU-4.3 Actualizar el mapa al instante · Aaron — Aplica cada cambio del canal en vivo sin recargar y se pone al día al volver
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Pinta «Sin datos» (gris punteado) en vez de verde o rojo
+// @HU-5.2 Ver los colores en vivo · German — El color cambia al momento, se resalta el que cambió y dice a qué hora se actualizó
+// @HU-5.5 Crear y eliminar un estacionamiento · German — Un estacionamiento creado aparece (y uno eliminado desaparece) sin recargar
+// @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German — Filtro «Motos» / «Movilidad reducida»
 
 // Maqueta del Campus Montalbán vista desde arriba (D-007 › Maqueta) con el semáforo de dos
 // estados encima (HU 4.2, D-009), en vivo (base de la HU 4.3).
@@ -21,6 +26,7 @@ import { Formato } from "@/vistas/comunes/Formato";
 import PanelPuestos from "@/vistas/mapa/PanelPuestos";
 import TarjetaEstacionamiento from "@/vistas/mapa/TarjetaEstacionamiento";
 import { Encuadre } from "@/vistas/mapa/Encuadre";
+import { ProyeccionMaqueta } from "@/vistas/mapa/ProyeccionMaqueta";
 
 const { ancho: ANCHO, alto: ALTO } = MAQUETA;
 const PROYECCION = new Map(MAQUETA.estacionamientos.map((e) => [e.id, e]));
@@ -52,6 +58,11 @@ export default function MaquetaCampus() {
   const [area, setArea] = useState(null); // { ancho, alto, tapado }
   const arrastre = useRef({ punteros: new Map(), movido: 0 });
   const hayDatos = estacionamientos !== null;
+  // @HU-5.2 · German — los que acaban de cambiar de color (se resaltan) y la hora del último cambio.
+  const [cambiaron, setCambiaron] = useState({ ids: [], vez: 0 });
+  const [actualizado, setActualizado] = useState(null);
+  // @HU-6.3 · German — null (todos), "motos" o "movilidad".
+  const [necesidad, setNecesidad] = useState(null);
 
   // EstacionamientoControlador: pide la ocupación (fetch GET /api/estacionamientos) y escucha el canal en vivo.
   const controlador = useMemo(() => new EstacionamientoControlador(), []);
@@ -81,6 +92,7 @@ export default function MaquetaCampus() {
     const r = await controlador.listar();
     if (!r.ok) return setError("No se pudo cargar el mapa");
     setEstacionamientos(r.estacionamientos);
+    setActualizado(new Date().toISOString());
     setError(null);
   }, [controlador]);
 
@@ -96,17 +108,23 @@ export default function MaquetaCampus() {
     // @FETCH Mapa › canal en vivo /api/eventos (EventSource) — se queda escuchando y cambia el color del estacionamiento al momento
     const dejarDeEscuchar = controlador.escucharCambios(
       // Aplica cada cambio que llega por el canal sin volver a pedir toda la lista. [en-vivo]
+      // @HU-5.2 · German — también llegan ESTACIONAMIENTO_NUEVO y ESTACIONAMIENTO_ELIMINADO (HU 5.5).
       (mensaje) => {
-        if (mensaje.clase === "AVISO" || mensaje.clase === "ESTACIONAMIENTO") {
-          const cambio = mensaje.estacionamiento;
-          setEstacionamientos((lista) => lista?.map((e) => (e.id === cambio.id ? { ...e, ...cambio } : e)) ?? lista);
-          if (mensaje.clase === "AVISO") setLatiendo({ id: cambio.id, vez: Date.now() });
-        } else if (mensaje.clase === "REINICIO") {
-          const porId = new Map(mensaje.estacionamientos.map((e) => [e.id, e]));
-          setEstacionamientos((lista) => lista?.map((e) => ({ ...e, ...porId.get(e.id) })) ?? lista);
-        }
+        setEstacionamientos((lista) => {
+          if (!lista) return lista;
+          const nueva = EstacionamientoControlador.aplicarCambio(lista, mensaje);
+          const ids = EstacionamientoControlador.cambiosDeColor(lista, nueva);
+          if (ids.length) setCambiaron({ ids, vez: Date.now() });
+          return nueva;
+        });
+        if (mensaje.clase === "AVISO") setLatiendo({ id: mensaje.estacionamiento.id, vez: Date.now() });
+        if (mensaje.clase === "ESTACIONAMIENTO_ELIMINADO") setElegido((e) => (e === mensaje.id ? null : e));
+        setActualizado(mensaje.hora ?? new Date().toISOString());
       },
       {
+        // HU 4.3: al volver a la pestaña (o desbloquear el celular) se pide todo otra vez, porque el
+        // navegador pudo haber dormido el canal sin avisar y perderse cambios. [en-vivo]
+        alVolver: cargar,
         // Marca la conexión «En vivo» y, si venía de un corte, recarga todo (pudo haber cambios). [en-vivo]
         alConectar: () => {
           setConexion("en-vivo");
@@ -174,13 +192,15 @@ export default function MaquetaCampus() {
   // acerca al estacionamiento elegido o muestra todo el campus.
   useEffect(() => {
     if (!area) return;
-    const proyeccion = elegido && PROYECCION.get(elegido);
+    const est = elegido && estacionamientos?.find((e) => e.id === elegido);
+    const proyeccion = elegido && (PROYECCION.get(elegido) ?? (est && proyeccionDe(est)));
     if (proyeccion) {
       setVista(Encuadre.de(Encuadre.conAire(Encuadre.cajaDe(proyeccion.puntos), 140), { ...area, tapado: area.ancho < 768 ? 230 : 0 }));
     } else {
       setVista(Encuadre.de(CAJA_CAMPUS, area));
     }
     setAnimar(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [area, elegido]);
 
   // ---------- Arrastrar, pellizcar y la rueda ----------
@@ -251,10 +271,21 @@ export default function MaquetaCampus() {
   const fueraDeVivo = conexion !== "en-vivo" && hayDatos;
   const detalle = vista && area ? vista.s >= Encuadre.de(CAJA_CAMPUS, area).s * 1.7 : false;
   const seleccionado = estacionamientos?.find((e) => e.id === elegido) ?? null;
+  // @HU-5.5 · German — Los que no están en maqueta.json (creados después) se ubican con ProyeccionMaqueta,
+  // calculada con las esquinas de los que sí están.
+  const proyeccionNueva = useMemo(
+    () => new ProyeccionMaqueta((estacionamientos ?? []).map((e) => ({ ...e, puntos: PROYECCION.get(e.id)?.puntos }))),
+    // Solo depende de qué estacionamientos hay, no de sus libres.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [(estacionamientos ?? []).map((e) => e.id).join()],
+  );
+  const proyeccionDe = useCallback((e) => PROYECCION.get(e.id) ?? proyeccionNueva.proyectar(e.poligono), [proyeccionNueva]);
+  // @HU-6.3 · German — con un filtro, solo se ven los que tienen ese tipo de puesto.
+  const visibles = useMemo(() => EstacionamientoControlador.filtrarPorNecesidad(estacionamientos ?? [], necesidad), [estacionamientos, necesidad]);
   // Junta cada estacionamiento con su polígono en la imagen; se recalcula solo si cambian los datos.
   const poligonos = useMemo(
-    () => (estacionamientos ?? []).filter((e) => PROYECCION.has(e.id)).map((e) => ({ est: e, proyeccion: PROYECCION.get(e.id) })),
-    [estacionamientos],
+    () => visibles.map((e) => ({ est: e, proyeccion: proyeccionDe(e) })).filter((p) => p.proyeccion),
+    [visibles, proyeccionDe],
   );
 
   return (
@@ -289,9 +320,12 @@ export default function MaquetaCampus() {
                   const clases = ["zona-estacionamiento"];
                   if (est.id === elegido) clases.push("elegida");
                   if (latiendo?.id === est.id) clases.push("latido");
+                  const cambioColor = cambiaron.ids.includes(est.id); // @HU-5.2 · German
+                  if (cambioColor) clases.push("cambio-color");
+                  if (ColoresSemaforo.sinDatos(est)) clases.push("sin-datos");
                   return (
                     <polygon
-                      key={latiendo?.id === est.id ? `${est.id}-${latiendo.vez}` : est.id}
+                      key={`${est.id}${latiendo?.id === est.id ? `-${latiendo.vez}` : ""}${cambioColor ? `-c${cambiaron.vez}` : ""}`}
                       className={clases.join(" ")}
                       points={proyeccion.puntos.map((p) => p.join(",")).join(" ")}
                       style={{ "--relleno": nivel.relleno, "--borde": nivel.color }}
@@ -316,13 +350,18 @@ export default function MaquetaCampus() {
                     className={`pildora${detalle ? "" : " compacta"}${est.id === elegido ? " elegida" : ""}`}
                     style={{ left: proyeccion.etiqueta[0], top: proyeccion.etiqueta[1], "--color": nivel.color, "--escala": 1 / vista.s }}
                     onClick={() => fueToque() && elegir(est.id)}
-                    aria-label={`${est.etiqueta ?? est.nombre}: ${nivel.texto}${est.activo ? `, ${Formato.libres(est.libres)}` : ""}`}
+                    aria-label={`${est.etiqueta ?? est.nombre}: ${nivel.texto}${
+                      ColoresSemaforo.sinDatos(est) ? `, ${Formato.sinDatos(est.sinDatos)}` : est.activo ? `, ${Formato.libres(est.libres)}` : ""
+                    }`}
                   >
                     {/* Siempre, desde que se abre el mapa: el nombre (HU 5.1 CA1) y debajo los libres con
                         el estado en texto (HU 4.2). Un cerrado dice solo «Cerrado». De lejos, la letra es más chica. */}
                     <span className="pildora-nombre">{est.etiqueta ?? est.nombre}</span>
                     <span className="pildora-estado">
-                      {est.activo ? (
+                      {ColoresSemaforo.sinDatos(est) ? (
+                        // HU 4.4: sin cifra, para que nadie la tome como cierta.
+                        nivel.texto
+                      ) : est.activo ? (
                         <>
                           <b>{est.libres}</b> {est.libres === 1 ? "libre" : "libres"} · {nivel.texto}
                         </>
@@ -368,10 +407,23 @@ export default function MaquetaCampus() {
           </button>
         </div>
 
+        {/* @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German */}
+        <fieldset className="chips filtro-necesidad" aria-label="Mostrar solo los que tienen">
+          {[
+            [null, "Todos"],
+            ["motos", "Motos"],
+            ["movilidad", "Movilidad reducida"],
+          ].map(([valor, texto]) => (
+            <button key={texto} type="button" className="chip" aria-pressed={necesidad === valor} onClick={() => setNecesidad(valor)}>
+              {texto}
+            </button>
+          ))}
+        </fieldset>
+
         <ul className="leyenda" aria-label="Leyenda del semáforo">
           {ColoresSemaforo.LEYENDA.map((n) => (
             <li key={n.nivel}>
-              <span className="muestra" style={{ background: n.relleno, borderColor: n.color }} />
+              <span className={`muestra muestra-${n.nivel}`} style={{ background: n.relleno, borderColor: n.color }} />
               {n.texto}
             </li>
           ))}
@@ -394,7 +446,9 @@ export default function MaquetaCampus() {
         )}
       </div>
       <PanelPuestos
-        estacionamientos={estacionamientos ?? []}
+        estacionamientos={visibles}
+        actualizado={actualizado}
+        cambiaron={cambiaron}
         conexion={conexion}
         elegido={elegido}
         onElegir={elegir}

@@ -370,6 +370,10 @@ a {
   border-radius: 4px;
 }
 
+.muestra-sin-datos {
+  border-style: dashed;
+}
+
 .muestra-profesores {
   border-style: dashed;
   border-color: var(--tinta-2);
@@ -442,6 +446,26 @@ a {
 /* El estacionamiento late una vez cuando llega un aviso de su sensor. */
 .zona-estacionamiento.latido {
   animation: latido 700ms ease-out 1;
+}
+
+/* @HU-5.2 Ver los colores en vivo · German — el que cambió de color (hay ↔ no hay ↔ cerrado) parpadea su borde dos veces. */
+.zona-estacionamiento.cambio-color {
+  animation: cambio-color 1.2s ease-out 1;
+}
+
+.panel-lista li.cambio-color .panel-item {
+  animation: cambio-fondo 1.6s ease-out 1;
+}
+
+@keyframes cambio-color {
+  0%, 50% { stroke-width: 10; fill-opacity: 0.95; }
+  25%, 75% { stroke-width: 4; fill-opacity: 0.6; }
+  100% { stroke-width: inherit; fill-opacity: inherit; }
+}
+
+@keyframes cambio-fondo {
+  0% { background: var(--relleno); }
+  100% { background: transparent; }
 }
 
 @keyframes latido {
@@ -526,6 +550,30 @@ a {
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 1px 4px rgba(15, 27, 45, 0.2);
+}
+
+/* HU 4.4: estacionamiento abierto cuyo sensor no avisa (o falla). Ni verde ni rojo: gris con borde
+   punteado, para que no se confunda con «Cerrado» (borde continuo) ni se tome la cifra como cierta. */
+.zona-estacionamiento.sin-datos {
+  fill-opacity: 0.35;
+  stroke-dasharray: 4 6;
+}
+
+.tarjeta-sin-datos {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--tinta-2);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.tarjeta-datos.datos-dudosos dd {
+  opacity: 0.55;
+}
+
+.panel-sin-datos {
+  font-weight: 400;
 }
 
 /* Sin conexión, las cifras pueden ser viejas: el semáforo se apaga para no engañar. */
@@ -799,6 +847,42 @@ a {
   color: var(--azul);
   font: inherit;
   cursor: pointer;
+}
+
+/* @HU-5.3 Ver el detalle de cada estacionamiento · German — detalle debajo de las tres cifras */
+.tarjeta-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+
+.tarjeta-detalle div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tarjeta-detalle dt {
+  color: var(--tinta-2);
+}
+
+.tarjeta-detalle dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German — chips sobre el mapa */
+.filtro-necesidad {
+  position: absolute;
+  top: 68px; /* debajo de Alejar / Acercar / Ver todo */
+  left: 12px;
+  z-index: 1000;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 0;
+  border: none;
 }
 
 .tarjeta-datos {
@@ -1608,6 +1692,36 @@ fieldset.chips {
   font-size: 22px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German — puestos especiales en la fila del admin */
+.puestos-especiales {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.puestos-especiales label {
+  display: flex;
+  white-space: nowrap;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.puestos-especiales input {
+  width: 64px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--relleno);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .paso input {

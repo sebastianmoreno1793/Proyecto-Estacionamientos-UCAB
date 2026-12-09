@@ -273,9 +273,23 @@ const ESCENARIOS = [
   },
 ];
 
-function PestanaEscenarios({ tarea, acciones }) {
+function PestanaEscenarios({ tarea, verificacion, acciones }) {
   return (
     <>
+      {/* HU 3.3: cómo quedó el campus después del último escenario (lo que respondió la app base). */}
+      {verificacion && !tarea && (
+        <section className="tarjeta" role="status">
+          <h2>{verificacion.nombre}</h2>
+          <p>{verificacion.texto}</p>
+          {verificacion.fallas.length > 0 && (
+            <ul>
+              {verificacion.fallas.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       {tarea && (
         <section className="tarjeta">
           <h2>{tarea.nombre}</h2>
@@ -399,7 +413,7 @@ function PestanaPostman({ urlAppBase, seleccionado, placa }) {
   );
 }
 
-export default function PanelDeControl({ hidden, urlAppBase, estacionamientos, incidencias, seleccionado, placa, registro, tarea, acciones }) {
+export default function PanelDeControl({ hidden, urlAppBase, estacionamientos, incidencias, seleccionado, placa, registro, tarea, verificacion = null, acciones }) {
   const [pestana, setPestana] = useState("garita");
   const elegido = estacionamientos.find((e) => e.id === seleccionado);
   const comunes = { estacionamientos, incidencias, seleccionado, acciones, elegido, tarea };
@@ -429,7 +443,7 @@ export default function PanelDeControl({ hidden, urlAppBase, estacionamientos, i
             {pestana === "garita" && <PestanaGarita placa={placa} {...comunes} />}
             {pestana === "incidencias" && <PestanaIncidencias {...comunes} />}
             {pestana === "admin" && <PestanaAdministracion {...comunes} />}
-            {pestana === "escenarios" && <PestanaEscenarios {...comunes} />}
+            {pestana === "escenarios" && <PestanaEscenarios {...comunes} verificacion={verificacion} />}
             {pestana === "registro" && <PestanaRegistro registro={registro} acciones={acciones} />}
             {pestana === "postman" && <PestanaPostman urlAppBase={urlAppBase} seleccionado={seleccionado} placa={placa} />}
           </>

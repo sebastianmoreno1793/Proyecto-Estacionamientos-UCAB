@@ -1,12 +1,14 @@
 "use client";
 // @PANTALLA Admin Puestos › Fila de un estacionamiento con «−» / «+» y el interruptor «Activo»
 // @HU-5.4 Modificar la capacidad y el estado de un estacionamiento · Sebastian — Fila de un estacionamiento con su capacidad y el interruptor «Activo»
+// @HU-5.5 Crear y eliminar un estacionamiento · German — Botón «Eliminar» (solo si está cerrado y vacío)
+// @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German — Puestos para motos y movilidad reducida
 
 // HU 5.4 Modificar la capacidad y el estado de un estacionamiento (solo administrador).
 // D-007 v2: sin botón «Guardar». El interruptor abre o cierra, y «−» / «+» cambian la capacidad;
 // el cambio se envía solo (EstacionamientoControlador valida con CapacidadValidador y lo manda por fetch; el back avisa al mapa por el canal en vivo).
 
-import { useActionState, useMemo, useRef } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { EstacionamientoControlador } from "@/controladores/EstacionamientoControlador";
 import { CapacidadValidador } from "@/validadores/CapacidadValidador";
 import MensajeDatosNoValidos from "@/vistas/comunes/MensajeDatosNoValidos";
@@ -21,9 +23,13 @@ const ESPERA_MS = 700; // varios toques seguidos en «+» se mandan juntos
 // Muestra un estacionamiento en /admin/puestos con su interruptor (abierto o cerrado) y su capacidad. HU 5.4.
 // Cada cambio se manda solo a EstacionamientoControlador.cambiar() (fetch PATCH). [fetch]
 export default function FilaPuesto({ estacionamiento }) {
-  const { id, etiqueta, soloProfesores, capacidad, activo, libres } = estacionamiento;
+  const { id, etiqueta, soloProfesores, capacidad, activo, libres, ocupados = 0, motos = 0, movilidadReducida = 0 } = estacionamiento;
   const controlador = useMemo(() => new EstacionamientoControlador(), []);
   const [estado, accion, pendiente] = useActionState((_anterior, formulario) => controlador.cambiar(id, formulario), {});
+  // @HU-5.5 Crear y eliminar un estacionamiento · German — Eliminar pide confirmar; el back revisa que esté cerrado y vacío.
+  const [estadoEliminar, eliminar, eliminando] = useActionState(() => controlador.eliminar(id), {});
+  const [confirmando, setConfirmando] = useState(false);
+  const sePuedeEliminar = !activo && ocupados === 0;
   const formulario = useRef(null);
   const campo = useRef(null);
   const espera = useRef(null);
@@ -97,7 +103,45 @@ export default function FilaPuesto({ estacionamiento }) {
             </button>
           </div>
         </div>
+
+        {/* @HU-6.3 · German — Puestos especiales: se mandan al salir del campo (vacío = no cambia). */}
+        <div className="fila puestos-especiales">
+          <label className="suave">
+            Motos
+            <input type="number" name="motos" min={0} max={capacidad} defaultValue={estado.valores?.motos ?? motos} onBlur={(e) => Number(e.target.value) !== motos && enviar()} />
+          </label>
+          <label className="suave">
+            Movilidad reducida
+            <input type="number" name="movilidadReducida" min={0} max={capacidad} defaultValue={estado.valores?.movilidadReducida ?? movilidadReducida} onBlur={(e) => Number(e.target.value) !== movilidadReducida && enviar()} />
+          </label>
+        </div>
       </form>
+
+      {/* @HU-5.5 · German — «Eliminar» solo se habilita cerrado y vacío; igual el back lo vuelve a revisar (409). [fetch DELETE] */}
+      <form action={eliminar} className="fila">
+        {confirmando ? (
+          <>
+            <span>¿Eliminar {etiqueta}?</span>
+            <button type="submit" className={`${estilos.boton} ${estilos.peligro}`} disabled={eliminando}>
+              {eliminando ? "Eliminando…" : "Sí, eliminar"}
+            </button>
+            <button type="button" className={estilos.botonSecundario} onClick={() => setConfirmando(false)}>
+              Cancelar
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className={estilos.botonSecundario}
+            disabled={!sePuedeEliminar}
+            title={sePuedeEliminar ? "" : "Para eliminarlo, ciérralo y espera a que salgan todos los carros."}
+            onClick={() => setConfirmando(true)}
+          >
+            Eliminar
+          </button>
+        )}
+      </form>
+      {estadoEliminar.error && <p className={estilos.error}>{estadoEliminar.error}</p>}
 
       {estado.interfaz === "MensajeCambiosGuardados" ? (
         <MensajeCambiosGuardados mensaje={estado.mensaje} />

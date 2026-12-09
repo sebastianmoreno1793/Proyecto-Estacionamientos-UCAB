@@ -55,6 +55,14 @@ describe("SesionUsuario y ClienteHttp", () => {
     assert.deepEqual([r.ok, r.estado, r.error, r.datos.recibido], [false, 404, "Ese edificio no existe.", { a: 1 }]);
   });
 
+  test("ClienteHttp conserva el estado HTTP cuando una respuesta de error no es JSON", async () => {
+    globalThis.fetch = async () => new Response("<html>Error</html>", { status: 404, statusText: "Not Found" });
+    const r = await new ClienteHttp().get("/api/sugerencia/horario");
+    assert.equal(r.ok, false);
+    assert.equal(r.estado, 404);
+    assert.match(r.error, /404 Not Found/);
+  });
+
   test("sin conexión responde estado 0 con un mensaje para la persona", async () => {
     globalThis.fetch = async () => {
       throw new TypeError("fetch failed");

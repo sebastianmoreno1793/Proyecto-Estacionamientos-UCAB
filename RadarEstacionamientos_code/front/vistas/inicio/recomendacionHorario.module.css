@@ -1,0 +1,62 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: var(--radio-hoja);
+  color: var(--tinta);
+  background: var(--superficie);
+}
+
+.titulo {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.detalle,
+.clase,
+.mensaje {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.distintivoDocente {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--azul);
+  background: var(--relleno);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.avisoFallback {
+  margin: 0;
+  color: var(--tinta-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.detalle,
+.mensaje {
+  color: var(--tinta-2);
+}
+
+.estacionamiento {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: var(--radio-control);
+  color: inherit;
+  background: var(--relleno);
+  text-decoration: none;
+}
+
+.estacionamiento span {
+  color: var(--tinta-2);
+  font-size: 14px;
+}

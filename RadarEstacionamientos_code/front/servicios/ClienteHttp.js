@@ -39,7 +39,12 @@ export class ClienteHttp {
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       });
       const datos = await respuesta.json().catch(() => ({}));
-      return { ok: respuesta.ok, estado: respuesta.status, datos, error: respuesta.ok ? null : (datos.error ?? "Algo salió mal. Inténtalo de nuevo.") };
+      const error = datos.error ?? (
+        process.env.NODE_ENV === "production"
+          ? "Algo salió mal. Inténtalo de nuevo."
+          : `La solicitud a ${ruta} respondió HTTP ${respuesta.status} ${respuesta.statusText}.`
+      );
+      return { ok: respuesta.ok, estado: respuesta.status, datos, error: respuesta.ok ? null : error };
     } catch {
       return { ok: false, estado: 0, datos: {}, error: "No hay conexión con el Radar. Revisa tu internet e inténtalo de nuevo." };
     }
