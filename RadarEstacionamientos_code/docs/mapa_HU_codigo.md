@@ -56,6 +56,9 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | [7.2](#hu-72--sugerir-el-estacionamiento-libre-más-cercano) Sugerir el estacionamiento libre más cercano | Manuel | [#9](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/9) |
 | [8.1](#hu-81--activar-las-notificaciones) Activar las notificaciones | Manuel | [#10](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/10) |
 | [9.1](#hu-91--crear-una-incidencia) Crear una incidencia | Sebastian | [#11](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/11) |
+| [9.2](#hu-92--actualizar-el-estado-de-una-incidencia) Actualizar el estado de una incidencia | Sebastian | Sprint 2 |
+| [9.3](#hu-93--consultar-el-listado-y-el-estado-de-las-incidencias) Consultar el listado y el estado de las incidencias | Sebastian | Sprint 2 |
+| [9.4](#hu-94--eliminar-una-incidencia) Eliminar una incidencia | Sebastian | Sprint 2 |
 
 ---
 
@@ -582,6 +585,64 @@ Sí. Todo lo que decide o guarda algo es una clase con el nombre de su capa: el 
 reglas como métodos (`registrarEntrada()`, `libres()`, `semaforo()`); los datos los toca solo su
 [EstacionamientoRepositorio](../back/datos/repositorios/EstacionamientoRepositorio.js), que hereda de [Repositorio](../back/datos/repositorios/Repositorio.js).
 Los componentes de React son la vista; la lógica del front está en controladores, validadores, servicios y modelos.
+
+## HU 9.2 · Actualizar el estado de una incidencia
+
+**Responsable:** Sebastian · **Sprint:** 2 · **Etiqueta:** `@HU-9.2`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/incidencias/[id]/route.js) | PATCH /api/incidencias/:id |
+| Front · vista | [PantallaIncidencias.js](../front/vistas/admin/PantallaIncidencias.js) | Pantalla Administrar › Incidencias |
+| Front · vista | [FilaIncidencia.js](../front/vistas/admin/FilaIncidencia.js) | Selector de estado (Pendiente / En proceso / Atendida) y botón «Guardar» |
+| Front · vista | [MenuAdmin.js](../front/vistas/comunes/MenuAdmin.js) | Chip «Incidencias» en el menú de administración |
+| Front · controlador | [IncidenciaControlador.js](../front/controladores/IncidenciaControlador.js) | Valida el estado en front y llama al servicio |
+| Front · validador | [EstadoIncidenciaValidador.js](../front/validadores/EstadoIncidenciaValidador.js) | Verifica que el estado esté dentro del ciclo permitido |
+| Front · servicio | [IncidenciaServicio.js](../front/servicios/IncidenciaServicio.js) | Envía `fetch PATCH /api/incidencias/:id` |
+| Back · controlador | [IncidenciaControlador.js](../back/logica/controladores/IncidenciaControlador.js) | Exige sesión (401) y rol administrador/vigilancia (403) |
+| Back · servicio | [IncidenciaServicio.js](../back/logica/servicios/IncidenciaServicio.js) | Cambia el estado, persiste y emite `INCIDENCIA_ACTUALIZADA` |
+| Back · modelo | [Incidencia.js](../back/logica/modelos/Incidencia.js) | `ESTADOS`, `nombreDelEstado()` y `cambiarEstado()` con `actualizadaEn` |
+| Back · DTO | [IncidenciaDTO.js](../back/logica/dto/IncidenciaDTO.js) | `cambioDeEstado()`, `nombreEstado` y `actualizadaEn` (sin `reportadaPor`) |
+| Pruebas | [IncidenciaSprint2.test.js](../back/pruebas/unidad/IncidenciaSprint2.test.js) · [incidencias.test.js](../back/pruebas/integracion/incidencias.test.js) · [criterios_sprint2_sebastian.test.js](../back/pruebas/aceptacion/criterios_sprint2_sebastian.test.js) | Pruebas de unidad, integración y aceptación |
+
+**Qué hace.** Desde Administrar › Incidencias (`/admin/incidencias`), vigilancia/administración cambia el estado de una incidencia entre «Pendiente», «En proceso» y «Atendida». Se registra `actualizadaEn`, se emite el evento en vivo y nunca se expone el correo de quien la reportó.
+
+---
+
+## HU 9.3 · Consultar el listado y el estado de las incidencias
+
+**Responsable:** Sebastian · **Sprint:** 2 · **Etiqueta:** `@HU-9.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/incidencias/route.js) | GET /api/incidencias (con filtros `?estado=...&estacionamientoId=...`) |
+| Front · vista | [PantallaReportar.js](../front/vistas/reportar/PantallaReportar.js) · [ListaIncidencias.js](../front/vistas/reportar/ListaIncidencias.js) | Listado en `/reportar` con chips de filtro por estado y refresco al reportar |
+| Front · vista | [PantallaIncidencias.js](../front/vistas/admin/PantallaIncidencias.js) | Listado con filtros en `/admin/incidencias` |
+| Front · controlador | [IncidenciaControlador.js](../front/controladores/IncidenciaControlador.js) | `listar(filtros)` |
+| Front · servicio | [IncidenciaServicio.js](../front/servicios/IncidenciaServicio.js) | `fetch GET /api/incidencias` con query params opcionales |
+| Back · controlador | [IncidenciaControlador.js](../back/logica/controladores/IncidenciaControlador.js) | Exige sesión (401), lee filtros y devuelve `{ incidencias, tipos, estados }` |
+| Back · servicio | [IncidenciaServicio.js](../back/logica/servicios/IncidenciaServicio.js) | Ordena de más reciente a más antigua y aplica filtros opcionales |
+
+**Qué hace.** Cualquier usuario con sesión iniciada puede ver las incidencias reportadas con su estado actual y filtrarlas por estado en `/reportar` (y administración en `/admin/incidencias`), sin mostrar nunca quién las reportó.
+
+---
+
+## HU 9.4 · Eliminar una incidencia
+
+**Responsable:** Sebastian · **Sprint:** 2 · **Etiqueta:** `@HU-9.4`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/incidencias/[id]/route.js) | DELETE /api/incidencias/:id |
+| Front · vista | [FilaIncidencia.js](../front/vistas/admin/FilaIncidencia.js) | Botón «Eliminar» con confirmación en dos pasos |
+| Front · controlador | [IncidenciaControlador.js](../front/controladores/IncidenciaControlador.js) | `eliminar(id)` |
+| Front · servicio | [IncidenciaServicio.js](../front/servicios/IncidenciaServicio.js) | `fetch DELETE /api/incidencias/:id` |
+| Back · controlador | [IncidenciaControlador.js](../back/logica/controladores/IncidenciaControlador.js) | Exige sesión (401) y rol administrador/vigilancia (403) |
+| Back · servicio | [IncidenciaServicio.js](../back/logica/servicios/IncidenciaServicio.js) | Elimina del repositorio y emite `INCIDENCIA_ELIMINADA` |
+
+**Qué hace.** Solo vigilancia/administración puede eliminar una incidencia desde `/admin/incidencias` (previa confirmación en la interfaz). Si el ID no existe responde 404; al eliminarla desaparece del listado y se avisa por el canal en vivo.
+
+---
 
 **¿Cómo llega la data del front al back?** (HU 9.1)
 Siempre por `fetch`: [FormularioIncidencia](../front/vistas/reportar/FormularioIncidencia.js) →
