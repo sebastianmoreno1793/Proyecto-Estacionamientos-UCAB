@@ -23,7 +23,7 @@ import MensajeIncidenciaCreada from "@/vistas/reportar/MensajeIncidenciaCreada";
 // Vista «interfaz» del formulario Reportar: solo dibuja y le avisa al controlador. Al enviar,
 // IncidenciaControlador.reportar() valida, manda el reporte (fetch) y dice qué mensaje mostrar.
 // Desde la tarjeta del mapa llega `elegido` (?estacionamiento=<id>) y ese ya viene marcado.
-export default function FormularioIncidencia({ elegido = "" }) {
+export default function FormularioIncidencia({ elegido = "", alReportar = () => {} }) {
   const navegador = useRouter();
   const controlador = useMemo(() => new IncidenciaControlador({ navegador }), [navegador]);
   const [opciones, setOpciones] = useState(null);
@@ -37,8 +37,11 @@ export default function FormularioIncidencia({ elegido = "" }) {
   }, [controlador]);
 
   useEffect(() => {
-    if (estado.interfaz === "MensajeIncidenciaCreada") setConfirmacion(estado.incidencia);
-  }, [estado]);
+    if (estado.interfaz === "MensajeIncidenciaCreada") {
+      setConfirmacion(estado.incidencia);
+      alReportar(estado.incidencia);
+    }
+  }, [estado, alReportar]);
 
   if (confirmacion) {
     return (
