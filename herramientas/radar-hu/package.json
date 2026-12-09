@@ -1,8 +1,8 @@
 {
   "name": "radar-hu",
   "displayName": "Radar · Historias de usuario",
-  "description": "Muestra a qué HU pertenece cada archivo del Radar (etiquetas @HU-x.y) sin abrirlo, y busca una pantalla (@PANTALLA), un fetch (@FETCH) o una HU desde la paleta.",
-  "version": "1.4.0",
+  "description": "Muestra a qué HU pertenece cada archivo del Radar (@HU-x.y), busca pantallas/fetch/HU y genera el camino paso a paso para dibujar el Diagrama de Secuencia.",
+  "version": "1.5.0",
   "publisher": "radar-ucab",
   "license": "UNLICENSED",
   "repository": {
@@ -12,9 +12,13 @@
   "engines": {
     "vscode": "^1.80.0"
   },
-  "categories": ["Other"],
+  "categories": [
+    "Other"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["workspaceContains:**/*.js"],
+  "activationEvents": [
+    "workspaceContains:**/*.js"
+  ],
   "contributes": {
     "commands": [
       {
@@ -22,6 +26,12 @@
         "title": "Buscar una pantalla, un fetch o una historia de usuario",
         "category": "Radar",
         "icon": "$(book)"
+      },
+      {
+        "command": "radarHU.secuencia",
+        "title": "Ver camino para Diagrama de Secuencia de una HU",
+        "category": "Radar",
+        "icon": "$(type-hierarchy-sub)"
       },
       {
         "command": "radarHU.deEsteArchivo",
@@ -39,6 +49,11 @@
         "command": "radarHU.buscar",
         "key": "ctrl+alt+h",
         "mac": "cmd+alt+h"
+      },
+      {
+        "command": "radarHU.secuencia",
+        "key": "ctrl+alt+s",
+        "mac": "cmd+alt+s"
       }
     ],
     "menus": {

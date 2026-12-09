@@ -1,34 +1,31 @@
-// Extensión «Radar · Historias de usuario».
+// Extensión «Radar · Historias de usuario» (v1.5.0).
 // Lee las etiquetas «@HU-x.y Nombre · Responsable — detalle» de los archivos del proyecto y:
-//   1. En el explorador, marca cada archivo con su épica (por ejemplo «6») y, al pasar el mouse,
+//   1. En el explorador, marca cada archivo con su épica (por ejemplo «9») y, al pasar el mouse,
 //      dice de qué HU es, sin abrirlo.
-//   2. Con ⌘⌥H (o el ícono de libro del explorador) busca una HU y lista sus archivos.
-//   3. Clic derecho en un archivo → «¿De qué HU es este archivo?».
-//   4. En la barra de abajo muestra las HU del archivo abierto.
-// También lee las etiquetas «@PANTALLA Nombre (/ruta) — detalle» y «@PANTALLA Nombre › parte»:
-// y «@FETCH Lugar › MÉTODO /url — qué pide» (cada vez que el navegador le pide datos al servidor).
-// En el buscador (⌘⌥H) salen primero las pantallas y los fetch, y después las HU.
+//   2. Con ⌘⌥H (o el ícono de libro del explorador) busca una pantalla, un fetch o una HU y lista sus archivos.
+//   3. Con ⌘⌥S (o desde la primera opción al abrir cualquier HU) muestra un panel con el camino
+//      completo paso a paso (actores, participantes, llamadas, rutas HTTP, DTO y ramas alt/error)
+//      listo para dibujar el Diagrama de Secuencia en vivo durante la defensa.
+//   4. Clic derecho en un archivo → «¿De qué HU es este archivo?».
+//   5. En la barra de abajo muestra las HU del archivo abierto.
 const vscode = require("vscode");
 
 const ETIQUETA = /@HU-(\d+\.\d+)(?:[ \t]+([^·\n*}]+?)[ \t]*·[ \t]*([^—\n*}]+?))?(?:[ \t]*—[ \t]*([^\n*}]+?))?[ \t]*(?:\*\/|\}|$)/gm;
 const ARCHIVOS = "**/*.{js,jsx,mjs,cjs,ts,tsx,css}";
 const EXCLUIR = "{**/node_modules/**,**/.next/**,**/.git/**,**/herramientas/radar-hu/**}";
 
-// hu → { nombre, responsable, usos: [{ uri, linea, detalle }] }
 let historias = new Map();
-// ruta del archivo → [{ hu, linea, detalle }]
 let porArchivo = new Map();
-// pantalla → { ruta, detalle, usos: [{ uri, linea, parte, principal }] }
 let pantallas = new Map();
 
 const ETIQUETA_PANTALLA = /@PANTALLA[ \t]+(.+?)[ \t]*(?:\*\/|\}|$)/;
 const ETIQUETA_FETCH = /@FETCH[ \t]+(.+?)[ \t]*(?:\*\/|\}|$)/;
-// [{ lugar, que, detalle, uri, linea }]
 let fetches = [];
-// Orden de las pantallas en el buscador (las que no estén aquí van al final, por nombre).
+
 const ORDEN_PANTALLAS = [
   "Inicio", "Login", "Crear cuenta", "Mapa", "Reportar", "Perfil", "Sugerir",
-  "Admin Puestos", "Admin Garita", "Admin Edificios", "Todas", "Simulador", "Simulador Maqueta",
+  "Admin Puestos", "Admin Garita", "Admin Edificios", "Admin Incidencias", "Admin Reportes",
+  "Admin Catálogo NRC", "Todas", "Simulador", "Simulador Maqueta",
 ];
 
 const cambioDecoraciones = new vscode.EventEmitter();
@@ -59,7 +56,6 @@ function leerEtiquetas(texto) {
   return encontradas;
 }
 
-// Lee «@PANTALLA Mapa (/mapa) — detalle» (la pantalla completa) y «@PANTALLA Mapa › parte» (una parte).
 function leerPantallas(texto) {
   const encontradas = [];
   texto.split("\n").forEach((linea, numero) => {
@@ -82,7 +78,6 @@ function leerPantallas(texto) {
   return encontradas;
 }
 
-// Lee «@FETCH Inicio › GET /api/sugerencia — pide…».
 function leerFetch(texto) {
   const encontrados = [];
   texto.split("\n").forEach((linea, numero) => {
@@ -148,7 +143,6 @@ function quitarArchivo(uri) {
   }
 }
 
-// hu → primera frase de «Qué hace» en docs/mapa_HU_codigo.md
 let queHace = new Map();
 
 async function leerMapa() {
@@ -158,8 +152,8 @@ async function leerMapa() {
   const texto = Buffer.from(await vscode.workspace.fs.readFile(mapa)).toString("utf8");
   for (const seccion of texto.split(/^## /m)) {
     const hu = seccion.match(/^HU (\d+\.\d+)/);
-    const frase = seccion.match(/\*\*Qué hace\.\*\*\s*(.+?\.)(?:\s|$)/);
-    if (hu && frase) queHace.set(hu[1], frase[1].replace(/`/g, ""));
+    const frase = seccion.match(/\*\*Qué hace\.\*\*\s*([^\n]+)/);
+    if (hu && frase) queHace.set(hu[1], frase[1].replace(/`/g, "").trim());
   }
 }
 
@@ -185,14 +179,12 @@ function titulo(hu) {
   return `HU ${hu}${h.nombre ? ` · ${h.nombre}` : ""}${h.responsable ? ` (${h.responsable})` : ""}`;
 }
 
-// 1. Marca en el explorador.
 const decoraciones = {
   onDidChangeFileDecorations: cambioDecoraciones.event,
   provideFileDecoration(uri) {
     const hus = husDe(uri);
     if (hus.length === 0) return undefined;
     const epicas = [...new Set(hus.map((hu) => hu.split(".")[0]))];
-    // VS Code solo deja 2 caracteres en la marca: la épica y un «+» si hay más de una HU.
     const marca = (epicas[0] + (hus.length > 1 ? "+" : "")).slice(0, 2);
     return new vscode.FileDecoration(marca, hus.map(titulo).join("\n"));
   },
@@ -206,7 +198,6 @@ function compararPantallas(a, b) {
   return a.localeCompare(b);
 }
 
-// HU del archivo en corto: «HU 5.1 · 4.2» (o «sin HU»).
 function husEnCorto(uri) {
   const hus = husDe(uri);
   return hus.length ? `HU ${hus.join(" · ")}` : "sin HU";
@@ -218,8 +209,6 @@ function rutaCorta(uri) {
 
 const separador = (label) => ({ label, kind: vscode.QuickPickItemKind.Separator });
 
-// Renglones de las pantallas. Con «completo» salen también sus partes; sin él, solo la pantalla.
-// Todos llevan «@PANTALLA» en el nombre: al escribir «pantalla» salen todas las pantallas y vistas.
 function renglonesDePantallas(completo) {
   const renglones = [separador("Pantallas")];
   for (const nombre of [...pantallas.keys()].sort(compararPantallas)) {
@@ -238,7 +227,6 @@ function renglonesDePantallas(completo) {
         uso: u,
       });
     }
-    // Sin escribir nada, una pantalla que solo tiene partes (por ejemplo «Todas») sale con su primera parte.
     if (!completo && usos.length === 0 && p.usos.length) {
       const u = p.usos[0];
       renglones.push({
@@ -252,7 +240,6 @@ function renglonesDePantallas(completo) {
   return renglones;
 }
 
-// Renglones de los fetch: cada vez que el navegador le pide datos al servidor.
 function renglonesDeFetch() {
   const orden = (f) => {
     const i = ORDEN_PANTALLAS.indexOf(f.lugar);
@@ -267,15 +254,68 @@ function renglonesDeFetch() {
         label: `$(cloud-download) @FETCH ${f.lugar ? `${f.lugar} › ` : ""}${f.que}`,
         description: `${husEnCorto(f.uri)} · ${relativa.split("/").pop()}`,
         detail: `${f.detalle ? `${f.detalle} · ` : ""}${relativa}`,
-        uso: { uri: f.uri, linea: f.linea + 1 }, // abre en la línea del fetch, debajo de la etiqueta
+        uso: { uri: f.uri, linea: f.linea + 1 },
       };
     }),
   ];
 }
 
-// 2. El buscador (⌘⌥H). Sin escribir nada: las pantallas, los fetch y las HU, en ese orden.
-// Al escribir: también las partes de cada pantalla. «pantalla» → todas las pantallas y vistas;
-// «fetch» → todos los fetch; «6.1» o «edificios» → la HU (al elegirla salen sus archivos).
+// Capa real del proyecto (Sprint 1 y Sprint 2), ordenada exactamente como fluye un Diagrama de Secuencia.
+function capaDe(ruta) {
+  if (/\/(pruebas|pruebas_automaticas)\//.test(ruta) || /\.test\.js$/.test(ruta)) {
+    return { orden: 15, clave: "prueba", icono: "$(beaker)", nombre: "Prueba", lado: "Pruebas" };
+  }
+  if (/RadarEstacionamientos_simulador\//.test(ruta)) {
+    return { orden: 0, clave: "simulador", icono: "$(radio-tower)", nombre: "Simulador", lado: "Externo" };
+  }
+  if (/front\/app\/api\//.test(ruta)) {
+    return { orden: 6, clave: "ruta_api", icono: "$(globe)", nombre: "Ruta API", lado: "API" };
+  }
+  if (/front\/app\//.test(ruta)) {
+    return { orden: 1, clave: "pantalla", icono: "$(browser)", nombre: "Pantalla (Front)", lado: "Front" };
+  }
+  if (/front\/(vistas|componentes)\//.test(ruta)) {
+    return { orden: 2, clave: "vista", icono: "$(layout)", nombre: "Vista React (Front)", lado: "Front" };
+  }
+  if (/front\/controladores\//.test(ruta)) {
+    return { orden: 3, clave: "ctrl_front", icono: "$(symbol-method)", nombre: "Controlador (Front)", lado: "Front" };
+  }
+  if (/front\/validadores\//.test(ruta)) {
+    return { orden: 4, clave: "validador", icono: "$(checklist)", nombre: "Validador (Front)", lado: "Front" };
+  }
+  if (/front\/(dto|modelos)\//.test(ruta)) {
+    return { orden: 4.5, clave: "dto_front", icono: "$(package)", nombre: "DTO / Modelo (Front)", lado: "Front" };
+  }
+  if (/front\/(servicios|notificaciones|public)\/|front\/middleware\.js$/.test(ruta)) {
+    return { orden: 5, clave: "srv_front", icono: "$(cloud-upload)", nombre: "Servicio HTTP / Front", lado: "Front" };
+  }
+  if (/front\//.test(ruta)) {
+    return { orden: 5.5, clave: "front_otro", icono: "$(paintcan)", nombre: "Front (estilos/otros)", lado: "Front" };
+  }
+  if (/back\/logica\/controladores\//.test(ruta)) {
+    return { orden: 7, clave: "ctrl_back", icono: "$(server-process)", nombre: "Controlador (Back)", lado: "Back" };
+  }
+  if (/back\/logica\/tacticas\//.test(ruta)) {
+    return { orden: 8, clave: "tactica", icono: "$(shield)", nombre: "Táctica (Back)", lado: "Back" };
+  }
+  if (/back\/logica\/servicios\//.test(ruta)) {
+    return { orden: 9, clave: "srv_back", icono: "$(gear)", nombre: "Servicio (Back)", lado: "Back" };
+  }
+  if (/back\/logica\/modelos\//.test(ruta)) {
+    return { orden: 10, clave: "modelo", icono: "$(symbol-class)", nombre: "Modelo (Back)", lado: "Back" };
+  }
+  if (/back\/datos\/repositorios\//.test(ruta)) {
+    return { orden: 11, clave: "repo", icono: "$(database)", nombre: "Repositorio (Datos)", lado: "Datos" };
+  }
+  if (/back\/datos\/basedatos\//.test(ruta)) {
+    return { orden: 12, clave: "bd", icono: "$(archive)", nombre: "Base de datos / Semilla", lado: "Datos" };
+  }
+  if (/back\/logica\/dto\//.test(ruta)) {
+    return { orden: 13, clave: "dto_back", icono: "$(symbol-interface)", nombre: "DTO (Back)", lado: "Back" };
+  }
+  return { orden: 14, clave: "otro", icono: "$(file-code)", nombre: "Archivo", lado: "Otro" };
+}
+
 async function buscar() {
   if (historias.size === 0 && pantallas.size === 0) await indexarTodo();
   const listaHU = [...historias.keys()].sort(compararHU).map((hu) => {
@@ -294,7 +334,7 @@ async function buscar() {
 
   const selector = vscode.window.createQuickPick();
   selector.title = "Radar · Pantallas, fetch e historias de usuario";
-  selector.placeholder = "Escribe «pantalla», «fetch» o una HU (6.1, edificios). Ej.: pantalla login, fetch mapa";
+  selector.placeholder = "Escribe «pantalla», «fetch» o una HU (9.2, incidencias, reportes). Ej.: 10.2";
   selector.matchOnDescription = true;
   selector.matchOnDetail = true;
   selector.items = sinEscribir;
@@ -316,53 +356,477 @@ async function buscar() {
   selector.show();
 }
 
+async function elegirHUParaSecuencia() {
+  if (historias.size === 0) await indexarTodo();
+  const items = [...historias.keys()].sort(compararHU).map((hu) => {
+    const h = historias.get(hu);
+    return {
+      label: `$(type-hierarchy-sub) HU ${hu} · ${h.nombre}`,
+      description: h.responsable || "",
+      detail: queHace.get(hu),
+      hu,
+    };
+  });
+  const elegida = await vscode.window.showQuickPick(items, {
+    title: "Radar · Camino para Diagrama de Secuencia",
+    placeHolder: "Elige una HU (ej. 9.2, 10.2, 5.5, 4.1) para ver su flujo completo paso a paso",
+    matchOnDescription: true,
+    matchOnDetail: true,
+  });
+  if (elegida) await mostrarSecuenciaDe(elegida.hu);
+}
+
 async function mostrarArchivosDe(hu) {
   const h = historias.get(hu);
   if (!h) return;
-  // Un renglón por archivo, en la primera línea donde aparece la etiqueta.
   const vistos = new Map();
   for (const u of h.usos) {
     const clave = u.uri.toString();
     if (!vistos.has(clave) || (u.detalle && !vistos.get(clave).detalle)) vistos.set(clave, u);
   }
-  const items = [...vistos.values()]
+  const archivos = [...vistos.values()]
     .map((u) => ({ u, capa: capaDe(vscode.workspace.asRelativePath(u.uri)) }))
     .sort((a, b) => a.capa.orden - b.capa.orden || a.u.uri.path.localeCompare(b.u.uri.path))
     .map(({ u, capa }) => {
-      const relativa = vscode.workspace.asRelativePath(u.uri).replace(/^RadarEstacionamientos_code\//, "");
+      const relativa = rutaCorta(u.uri);
       const archivo = relativa.split("/").pop();
       return {
-        // Lo primero que se lee es qué hace el archivo; después, cuál es y dónde está.
         label: `${capa.icono} ${u.detalle || archivo}`,
         description: `${capa.nombre} · ${archivo}`,
         detail: relativa,
         uso: u,
       };
     });
+
+  const items = [
+    {
+      label: `$(type-hierarchy-sub) Ver camino completo para Diagrama de Secuencia (HU ${hu})`,
+      description: "Actores, pasos, métodos, rutas HTTP y ramas alt/error",
+      detail: "Abre el panel visual con el flujo listo para dibujar en vivo durante la defensa",
+      accionSecuencia: true,
+    },
+    separador("Archivos de la HU (ordenados de Front a Back y Pruebas)"),
+    ...archivos,
+  ];
+
   const elegido = await vscode.window.showQuickPick(items, {
     title: titulo(hu),
-    placeHolder: "Elige un archivo para abrirlo en la línea de la etiqueta",
+    placeHolder: "Abre el camino de secuencia o elige un archivo para ir a su línea",
     matchOnDescription: true,
     matchOnDetail: true,
   });
-  if (elegido) await abrirEn(elegido.uso.uri, elegido.uso.linea);
+  if (!elegido) return;
+  if (elegido.accionSecuencia) await mostrarSecuenciaDe(hu);
+  else if (elegido.uso) await abrirEn(elegido.uso.uri, elegido.uso.linea);
 }
 
-// Capa del archivo según su carpeta, para ordenar la lista de pantalla a pruebas.
-function capaDe(ruta) {
-  if (/\/pruebas_automaticas\//.test(ruta)) return { orden: 6, icono: "$(beaker)", nombre: "Prueba" };
-  if (/front\/app\/api\//.test(ruta)) return { orden: 3, icono: "$(globe)", nombre: "URL de la API" };
-  if (/front\/app\//.test(ruta)) return { orden: 0, icono: "$(browser)", nombre: "Pantalla" };
-  if (/front\/partes_de_pantallas\//.test(ruta)) return { orden: 1, icono: "$(layout)", nombre: "Parte de la pantalla" };
-  if (/front\/envio_de_formularios\//.test(ruta)) return { orden: 2, icono: "$(arrow-swap)", nombre: "Acción del formulario" };
-  if (/front\/sesion_del_usuario\//.test(ruta)) return { orden: 2, icono: "$(key)", nombre: "Sesión" };
-  if (/front\/notificaciones_del_navegador\/|front\/public\//.test(ruta)) return { orden: 2, icono: "$(bell)", nombre: "Notificaciones" };
-  if (/front\//.test(ruta)) return { orden: 2, icono: "$(arrow-swap)", nombre: "Front" };
-  if (/back\/pedidos_y_respuestas\//.test(ruta)) return { orden: 3, icono: "$(globe)", nombre: "API" };
-  if (/reglas\.js$/.test(ruta)) return { orden: 4, icono: "$(law)", nombre: "Reglas" };
-  if (/datos\.js$|back\/datos_del_campus\//.test(ruta)) return { orden: 5, icono: "$(database)", nombre: "Datos" };
-  if (/back\/control_de_acceso\//.test(ruta)) return { orden: 3, icono: "$(shield)", nombre: "Seguridad" };
-  return { orden: 7, icono: "$(file-code)", nombre: "Archivo" };
+// --- Analizador del camino para Diagrama de Secuencia ---
+
+function extraerMetodos(texto, lineaEtiqueta) {
+  const metodos = [];
+  const claseM = texto.match(/export\s+(?:default\s+)?class\s+([A-Za-z0-9_]+)/);
+  const clase = claseM ? claseM[1] : null;
+  const regexMetodo = /^\s*(?:static\s+)?(?:async\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([^)]*)\)\s*\{/gm;
+  let m;
+  const ignorar = new Set(["constructor", "if", "for", "while", "switch", "catch", "function", "return", "estadosPorMotivo"]);
+  while ((m = regexMetodo.exec(texto)) !== null) {
+    const nombre = m[1];
+    if (ignorar.has(nombre)) continue;
+    const linea = texto.slice(0, m.index).split("\n").length - 1;
+    const cerca = Math.abs(linea - lineaEtiqueta) <= 8;
+    metodos.push({ firma: `${nombre}(${m[2].trim()})`, linea, cerca });
+  }
+  const priorizados = metodos.filter((x) => x.cerca);
+  const elegidos = (priorizados.length ? priorizados : metodos).slice(0, 4).map((x) => x.firma);
+  return { clase, metodos: elegidos };
+}
+
+function extraerRutasHTTP(texto, rutaRelativa) {
+  const rutas = [];
+  if (/front\/app\/api\/.*route\.js$/.test(rutaRelativa)) {
+    const apiPath = "/" + rutaRelativa.replace(/^front\/app\//, "").replace(/\/route\.js$/, "").replace(/\[([^\]]+)\]/g, ":$1");
+    const verbos = [...texto.matchAll(/export\s+async\s+function\s+(GET|POST|PATCH|PUT|DELETE)\b/g)].map((m) => m[1]);
+    for (const v of verbos) rutas.push(`${v} ${apiPath}`);
+  }
+  const fetchMatches = [...texto.matchAll(/(GET|POST|PATCH|PUT|DELETE)\s+(\/api\/[a-zA-Z0-9_/:?=&|-]+)/g)];
+  for (const fm of fetchMatches) {
+    const cand = `${fm[1]} ${fm[2]}`;
+    if (!rutas.includes(cand)) rutas.push(cand);
+  }
+  return rutas.slice(0, 4);
+}
+
+function escaparHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function construirSecuenciaDe(hu) {
+  const h = historias.get(hu);
+  const vistos = new Map();
+  for (const u of h.usos) {
+    const clave = u.uri.toString();
+    if (!vistos.has(clave) || (u.detalle && !vistos.get(clave).detalle)) vistos.set(clave, u);
+  }
+
+  const nodos = [];
+  const pruebas = [];
+  const rutasHTTP = new Set();
+  const motivosError = new Set();
+  let requiereAdmin = false;
+  let requiereSesion = false;
+  let requiereSensor = false;
+  let emiteSSE = false;
+  const eventosSSE = new Set();
+  let tieneValidador = false;
+
+  for (const u of vistos.values()) {
+    const rel = rutaCorta(u.uri);
+    const capa = capaDe(rel);
+    let texto = "";
+    try {
+      texto = Buffer.from(await vscode.workspace.fs.readFile(u.uri)).toString("utf8");
+    } catch {}
+
+    const { clase, metodos } = extraerMetodos(texto, u.linea);
+    const rutas = extraerRutasHTTP(texto, rel);
+    rutas.forEach((r) => rutasHTTP.add(r));
+
+    const detalleTexto = (u.detalle || "") + " " + (h.nombre || "");
+    if (/\/admin\//.test(rel) || /solo administrador|pantalla administrar/i.test(detalleTexto)) requiereAdmin = true;
+    if (/usuarioDe\(|sinSesion\(/.test(texto)) requiereSesion = true;
+    if (/autenticador\.verificar|x-clave-sensor/.test(texto)) requiereSensor = true;
+    if (/\.emitir\(\s*["'`]([A-Z0-9_]+)["'`]/.test(texto)) {
+      emiteSSE = true;
+      for (const em of texto.matchAll(/\.emitir\(\s*["'`]([A-Z0-9_]+)["'`]/g)) eventosSSE.add(em[1]);
+    }
+    if (capa.clave === "validador") tieneValidador = true;
+    const estM = texto.match(/estadosPorMotivo\s*\(\)\s*\{[\s\S]*?return\s*\{([^}]+)\}/);
+    if (estM) {
+      for (const par of estM[1].split(",")) {
+        const limpio = par.trim();
+        if (limpio) motivosError.add(limpio);
+      }
+    }
+
+    let nombreCaja = clase || rel.split("/").pop().replace(/\.js$/, "");
+    if (nombreCaja === "page" && /front\/app\//.test(rel)) {
+      const rutaPag = "/" + rel.replace(/^front\/app\//, "").replace(/\/page\.js$/, "").replace(/^page\.js$/, "");
+      nombreCaja = `page (${rutaPag})`;
+    } else if (nombreCaja === "route" && /front\/app\/api\//.test(rel)) {
+      const rutaApi = "/" + rel.replace(/^front\/app\//, "").replace(/\/route\.js$/, "").replace(/\[([^\]]+)\]/g, ":$1");
+      nombreCaja = `route (${rutaApi})`;
+    }
+
+    const item = {
+      uri: u.uri.toString(),
+      linea: u.linea,
+      rel,
+      archivo: rel.split("/").pop(),
+      clase: nombreCaja,
+      metodos,
+      rutas,
+      detalle: u.detalle || "",
+      capa,
+    };
+
+    if (capa.clave === "prueba") pruebas.push(item);
+    else if (capa.clave !== "front_otro") nodos.push(item);
+  }
+
+  nodos.sort((a, b) => a.capa.orden - b.capa.orden || a.rel.localeCompare(b.rel));
+  pruebas.sort((a, b) => a.rel.localeCompare(b.rel));
+
+  let actor = "Usuario (Estudiante / Profesor)";
+  if (requiereSensor && !nodos.some((n) => n.capa.clave === "pantalla")) actor = "Sensor / Simulador (externo)";
+  else if (requiereAdmin) actor = "Administrador / Vigilancia";
+
+  // Agrupar participantes en orden lógico de izquierda a derecha
+  const participantes = [actor];
+  for (const n of nodos) {
+    const etiq = `${n.clase}`;
+    if (!participantes.includes(etiq)) participantes.push(etiq);
+  }
+  if (nodos.some((n) => n.capa.clave === "repo") && !participantes.includes("AlmacenEnMemoria")) {
+    participantes.push("AlmacenEnMemoria");
+  }
+  if (emiteSSE && !participantes.includes("EventosEnVivoServicio (SSE)")) {
+    participantes.push("EventosEnVivoServicio (SSE)");
+  }
+
+  // Construir pasos numerados
+  const pasos = [];
+  let anterior = actor;
+  for (const n of nodos) {
+    let accion = n.detalle || n.capa.nombre;
+    if (n.capa.clave === "ruta_api" && n.rutas.length) {
+      accion = `fetch ${n.rutas.join(" / ")} — ${accion}`;
+    } else if (n.metodos.length) {
+      accion = `${n.metodos[0]} — ${accion}`;
+    }
+    pasos.push({
+      num: pasos.length + 1,
+      desde: anterior,
+      hacia: n.clase,
+      capa: n.capa.nombre,
+      lado: n.capa.lado,
+      accion,
+      metodos: n.metodos,
+      rutas: n.rutas,
+      rel: n.rel,
+      uri: n.uri,
+      linea: n.linea,
+    });
+    if (n.capa.clave !== "validador" && n.capa.clave !== "dto_front" && n.capa.clave !== "dto_back" && n.capa.clave !== "tactica") {
+      anterior = n.clase;
+    }
+  }
+
+  if (nodos.some((n) => n.capa.clave === "repo")) {
+    pasos.push({
+      num: pasos.length + 1,
+      desde: anterior,
+      hacia: "AlmacenEnMemoria",
+      capa: "Persistencia",
+      lado: "Datos",
+      accion: "Lee o guarda el registro en memoria (única capa que toca los datos)",
+      metodos: [],
+      rutas: [],
+      rel: "back/datos/basedatos/AlmacenEnMemoria.js",
+      uri: null,
+      linea: 0,
+    });
+  }
+
+  if (emiteSSE) {
+    const listaEv = [...eventosSSE].join(", ");
+    pasos.push({
+      num: pasos.length + 1,
+      desde: nodos.find((n) => n.capa.clave === "srv_back")?.clase || anterior,
+      hacia: "EventosEnVivoServicio (SSE)",
+      capa: "Tiempo real",
+      lado: "Back",
+      accion: `emitir(${listaEv || "evento"}) → actualiza pantallas suscritas a GET /api/eventos`,
+      metodos: [],
+      rutas: ["GET /api/eventos"],
+      rel: "back/logica/servicios/EventosEnVivoServicio.js",
+      uri: null,
+      linea: 0,
+    });
+  }
+
+  const dtoBack = nodos.find((n) => n.capa.clave === "dto_back");
+  if (nodos.some((n) => n.capa.clave === "ctrl_back")) {
+    const ctrlBack = nodos.find((n) => n.capa.clave === "ctrl_back").clase;
+    const vista = nodos.find((n) => n.capa.clave === "vista" || n.capa.clave === "pantalla")?.clase || actor;
+    pasos.push({
+      num: pasos.length + 1,
+      desde: ctrlBack,
+      hacia: vista,
+      capa: "Respuesta HTTP",
+      lado: "Respuesta",
+      accion: `Devuelve JSON (${dtoBack ? dtoBack.clase + ".desdeModelo(...)" : "DTO limpio"}) y actualiza la pantalla`,
+      metodos: [],
+      rutas: [],
+      rel: dtoBack ? dtoBack.rel : "",
+      uri: dtoBack ? dtoBack.uri : null,
+      linea: dtoBack ? dtoBack.linea : 0,
+    });
+  }
+
+  // Ramas alternas / errores (alt)
+  const alternos = [];
+  if (tieneValidador) {
+    alternos.push("Validación en Front falla: el Validador devuelve errores y la Vista muestra el mensaje sin hacer fetch al Back.");
+  }
+  if (requiereSensor) {
+    alternos.push("401 Unauthorized: AutenticadorDeSensores rechaza si falta o es inválida la cabecera x-clave-sensor.");
+  }
+  if (requiereSesion) {
+    alternos.push("401 Unauthorized: ControlDeAcceso.usuarioDe(peticion) devuelve null si no hay sesión vigente (sinSesion).");
+  }
+  if (requiereAdmin) {
+    alternos.push("403 Forbidden: ControlDeAcceso.esAdministrador(usuario) rechaza si el usuario no tiene rol administrador (sinPermiso).");
+  }
+  if (motivosError.size > 0) {
+    alternos.push(`ErrorDeNegocio en Back (estadosPorMotivo): ${[...motivosError].join(" · ")}.`);
+  }
+
+  // Texto Mermaid listo para copiar
+  const aliasId = (nombre) => (nombre === actor ? "A" : nombre.replace(/[^A-Za-z0-9_]/g, "_"));
+  const mermaidLineas = [
+    "sequenceDiagram",
+    `    actor A as ${actor}`,
+    ...participantes.slice(1).map((p) => `    participant ${aliasId(p)} as ${p}`),
+    ...pasos.map((p) => `    ${aliasId(p.desde)} ->> ${aliasId(p.hacia)}: ${p.num}. ${p.accion.replace(/:/g, " -").slice(0, 95)}`),
+  ];
+
+  return {
+    hu,
+    nombre: h.nombre,
+    responsable: h.responsable,
+    resumen: queHace.get(hu) || "",
+    actor,
+    participantes,
+    rutasHTTP: [...rutasHTTP],
+    pasos,
+    alternos,
+    pruebas,
+    mermaid: mermaidLineas.join("\n"),
+  };
+}
+
+function renderHtmlSecuencia(data) {
+  const pillsParticipantes = data.participantes
+    .map((p, i) => `<span class="pill"><span class="idx">${i + 1}</span> ${escaparHtml(p)}</span>`)
+    .join('<span class="arrow">→</span>');
+
+  const rutasHtml = data.rutasHTTP.length
+    ? data.rutasHTTP.map((r) => `<code class="http">${escaparHtml(r)}</code>`).join(" ")
+    : '<span class="muted">Sin ruta HTTP directa detectada (flujo local / vista)</span>';
+
+  const pasosHtml = data.pasos
+    .map((p) => {
+      const linkBtn = p.uri
+        ? `<button class="open-btn" data-uri="${escaparHtml(p.uri)}" data-linea="${p.linea}">Abrir ${escaparHtml(p.rel)}:${p.linea + 1}</button>`
+        : `<span class="file-tag">${escaparHtml(p.rel)}</span>`;
+      const mets = p.metodos.length
+        ? `<div class="mets">Métodos: ${p.metodos.map((m) => `<code>${escaparHtml(m)}</code>`).join(" ")}</div>`
+        : "";
+      return `
+        <div class="step lado-${escaparHtml(p.lado.toLowerCase())}">
+          <div class="step-num">${p.num}</div>
+          <div class="step-body">
+            <div class="step-flow">
+              <strong>${escaparHtml(p.desde)}</strong>
+              <span class="arrow">→</span>
+              <strong>${escaparHtml(p.hacia)}</strong>
+              <span class="badge">${escaparHtml(p.capa)}</span>
+            </div>
+            <div class="step-desc">${escaparHtml(p.accion)}</div>
+            ${mets}
+            <div class="step-foot">${linkBtn}</div>
+          </div>
+        </div>`;
+    })
+    .join("");
+
+  const alternosHtml = data.alternos.length
+    ? data.alternos.map((a) => `<li>${escaparHtml(a)}</li>`).join("")
+    : "<li>Sin ramas de error especiales detectadas; revisar validaciones del flujo.</li>";
+
+  const pruebasHtml = data.pruebas.length
+    ? data.pruebas
+        .map(
+          (t) =>
+            `<li><button class="open-btn" data-uri="${escaparHtml(t.uri)}" data-linea="${t.linea}">${escaparHtml(t.rel)}</button> <span class="muted">${escaparHtml(t.detalle)}</span></li>`
+        )
+        .join("")
+    : '<li class="muted">No se encontraron pruebas etiquetadas con esta HU.</li>';
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); background: var(--vscode-editor-background); padding: 18px 22px 48px; line-height: 1.5; }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    h2 { margin: 22px 0 10px; font-size: 1.02rem; border-bottom: 1px solid var(--vscode-panel-border); padding-bottom: 4px; }
+    .meta { color: var(--vscode-descriptionForeground); margin-bottom: 12px; font-size: 0.92rem; }
+    .resumen { background: var(--vscode-textBlockQuote-background); border-left: 4px solid var(--vscode-textLink-foreground); padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+    .participants { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 14px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); font-size: 0.85rem; font-weight: 600; }
+    .pill .idx { opacity: 0.8; font-size: 0.78rem; }
+    .arrow { opacity: 0.65; font-weight: 700; }
+    code.http { background: var(--vscode-textCodeBlock-background); padding: 3px 8px; border-radius: 6px; font-weight: 600; margin-right: 6px; display: inline-block; }
+    .step { display: flex; gap: 12px; padding: 11px 13px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--vscode-panel-border); background: var(--vscode-sideBar-background); }
+    .step.lado-front { border-left: 4px solid #3b82f6; }
+    .step.lado-api { border-left: 4px solid #8b5cf6; }
+    .step.lado-back { border-left: 4px solid #f59e0b; }
+    .step.lado-datos { border-left: 4px solid #10b981; }
+    .step.lado-respuesta { border-left: 4px solid #06b6d4; }
+    .step-num { min-width: 26px; height: 26px; border-radius: 50%; background: var(--vscode-button-background); color: var(--vscode-button-foreground); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; }
+    .step-body { flex: 1; }
+    .step-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .badge { font-size: 0.76rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--vscode-panel-border); opacity: 0.85; }
+    .step-desc { font-size: 0.92rem; margin-bottom: 6px; }
+    .mets { font-size: 0.83rem; margin-bottom: 6px; opacity: 0.9; }
+    .mets code { background: var(--vscode-textCodeBlock-background); padding: 1px 5px; border-radius: 4px; margin-right: 4px; }
+    .open-btn { background: transparent; color: var(--vscode-textLink-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 5px; padding: 2px 8px; font-size: 0.8rem; cursor: pointer; }
+    .open-btn:hover { background: var(--vscode-list-hoverBackground); }
+    .file-tag, .muted { color: var(--vscode-descriptionForeground); font-size: 0.84rem; }
+    .alt-box { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 8px; padding: 10px 14px; }
+    .alt-box ul { margin: 4px 0 0; padding-left: 18px; }
+    pre { background: var(--vscode-textCodeBlock-background); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.82rem; }
+    .copy-btn { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+    .copy-btn:hover { background: var(--vscode-button-hoverBackground); }
+    ul.tests { padding-left: 18px; }
+    ul.tests li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <h1>HU ${escaparHtml(data.hu)} · ${escaparHtml(data.nombre)}</h1>
+  <div class="meta">Responsable: <strong>${escaparHtml(data.responsable || "Equipo")}</strong> · Actor principal: <strong>${escaparHtml(data.actor)}</strong></div>
+  ${data.resumen ? `<div class="resumen"><strong>Qué hace:</strong> ${escaparHtml(data.resumen)}</div>` : ""}
+
+  <h2>1. Cajas de arriba del Diagrama de Secuencia (izquierda → derecha)</h2>
+  <div class="participants">${pillsParticipantes}</div>
+  <div><strong>Rutas HTTP:</strong> ${rutasHtml}</div>
+
+  <h2>2. Camino paso a paso (Flujo principal)</h2>
+  ${pasosHtml}
+
+  <h2>3. Bloques <code>alt</code> / caminos alternos y códigos de error</h2>
+  <div class="alt-box"><ul>${alternosHtml}</ul></div>
+
+  <h2>4. Pruebas automáticas de esta HU</h2>
+  <ul class="tests">${pruebasHtml}</ul>
+
+  <h2>5. Plantilla Mermaid (copiar y pegar)</h2>
+  <button class="copy-btn" id="copyBtn">Copiar diagrama Mermaid</button>
+  <pre id="mermaidCode">${escaparHtml(data.mermaid)}</pre>
+
+  <script>
+    const vscode = acquireVsCodeApi();
+    document.querySelectorAll('.open-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        vscode.postMessage({ comando: 'abrir', uri: btn.dataset.uri, linea: Number(btn.dataset.linea) });
+      });
+    });
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      const texto = document.getElementById('mermaidCode').textContent;
+      vscode.postMessage({ comando: 'copiar', texto });
+    });
+  </script>
+</body>
+</html>`;
+}
+
+async function mostrarSecuenciaDe(hu) {
+  if (!historias.has(hu)) await indexarTodo();
+  if (!historias.has(hu)) {
+    vscode.window.showWarningMessage(`No se encontraron archivos etiquetados con @HU-${hu}.`);
+    return;
+  }
+  const data = await construirSecuenciaDe(hu);
+  const panel = vscode.window.createWebviewPanel(
+    "radarHUSecuencia",
+    `Secuencia · HU ${hu}`,
+    vscode.ViewColumn.Beside,
+    { enableScripts: true }
+  );
+  panel.webview.html = renderHtmlSecuencia(data);
+  panel.webview.onDidReceiveMessage(async (msg) => {
+    if (msg.comando === "abrir" && msg.uri) {
+      await abrirEn(vscode.Uri.parse(msg.uri), msg.linea || 0);
+    } else if (msg.comando === "copiar" && msg.texto) {
+      await vscode.env.clipboard.writeText(msg.texto);
+      vscode.window.showInformationMessage(`Secuencia Mermaid de HU ${hu} copiada al portapapeles.`);
+    }
+  });
 }
 
 async function abrirEn(uri, linea) {
@@ -372,7 +836,6 @@ async function abrirEn(uri, linea) {
   editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
 }
 
-// 3. Clic derecho en el explorador: «¿De qué HU es este archivo?».
 async function deEsteArchivo(uri) {
   const destino = uri || vscode.window.activeTextEditor?.document.uri;
   if (!destino) return;
@@ -390,12 +853,11 @@ async function deEsteArchivo(uri) {
       detail: historias.get(hu)?.responsable,
       hu,
     })),
-    { title: `${nombre} pertenece a:`, placeHolder: "Elige una HU para ver todos sus archivos" }
+    { title: `${nombre} pertenece a:`, placeHolder: "Elige una HU para ver su camino de secuencia y archivos" }
   );
   if (elegida) await mostrarArchivosDe(elegida.hu);
 }
 
-// 4. Barra de abajo.
 let barra;
 function actualizarBarra() {
   if (!barra) return;
@@ -403,11 +865,11 @@ function actualizarBarra() {
   const hus = editor ? husDe(editor.document.uri) : [];
   if (hus.length === 0) {
     barra.text = "$(book) HU";
-    barra.tooltip = "Buscar una pantalla, un fetch o una historia de usuario (⌘⌥H)";
+    barra.tooltip = "Buscar una pantalla, fetch, HU (⌘⌥H) o camino de secuencia (⌘⌥S)";
     barra.command = "radarHU.buscar";
   } else {
     barra.text = `$(book) ${hus.map((hu) => `HU ${hu}`).join(" · ")}`;
-    barra.tooltip = hus.map(titulo).join("\n") + "\n\nClic: ver los archivos de esta HU";
+    barra.tooltip = hus.map(titulo).join("\n") + "\n\nClic: ver el camino de secuencia y archivos de esta HU";
     barra.command = "radarHU.deEsteArchivo";
   }
   barra.show();
@@ -428,6 +890,7 @@ function activate(context) {
     vigilante,
     vscode.window.registerFileDecorationProvider(decoraciones),
     vscode.commands.registerCommand("radarHU.buscar", buscar),
+    vscode.commands.registerCommand("radarHU.secuencia", elegirHUParaSecuencia),
     vscode.commands.registerCommand("radarHU.deEsteArchivo", deEsteArchivo),
     vscode.commands.registerCommand("radarHU.recargar", indexarTodo),
     vscode.window.onDidChangeActiveTextEditor(actualizarBarra),
@@ -444,4 +907,4 @@ function activate(context) {
 
 function deactivate() {}
 
-module.exports = { activate, deactivate, leerEtiquetas, leerPantallas, leerFetch, buscar };
+module.exports = { activate, deactivate, leerEtiquetas, leerPantallas, leerFetch, buscar, mostrarSecuenciaDe };
