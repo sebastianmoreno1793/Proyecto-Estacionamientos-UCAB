@@ -1,5 +1,6 @@
 "use client";
 // @PANTALLA Inicio › Contenido: botones de edificios, tarjeta «Más cerca», total de libres y estacionamientos con su semáforo
+// @HU-6.2 Ver cuánto se camina hasta el edificio · German — En la tarjeta de la sugerencia, los minutos caminando
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Rejilla de Inicio con libres y estado de cada estacionamiento
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel — Botones de edificios y «Más cerca» en Inicio
 
@@ -129,7 +130,8 @@ export default function Inicio() {
                     <span className="punto" style={{ background: ColoresSemaforo.HAY_PUESTO.relleno }} aria-hidden="true" />
                     {Formato.libres(sugerencia.sugerido.libres)}
                   </span>
-                  <span className="suave">{Formato.distancia(sugerencia.sugerido.distancia)}</span>
+                  {/* @HU-6.2 Ver cuánto se camina hasta el edificio · German */}
+                  <span className="suave">{Formato.caminando(sugerencia.sugerido.caminando) || Formato.distancia(sugerencia.sugerido.distancia)}</span>
                 </span>
               </Link>
             )}

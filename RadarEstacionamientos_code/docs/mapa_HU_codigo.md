@@ -53,6 +53,11 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | [5.1](#hu-51--consultar-los-estacionamientos-en-el-mapa-del-campus) Consultar los estacionamientos en el mapa del campus | German | [#7](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/7) |
 | [5.4](#hu-54--modificar-la-capacidad-y-el-estado-de-un-estacionamiento) Modificar la capacidad y el estado de un estacionamiento | Sebastian | [#12](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/12) |
 | [6.1](#hu-61--registrar-y-actualizar-el-catálogo-de-edificios-ucab) Registrar y actualizar el catálogo de edificios UCAB | German | [#8](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/8) |
+| [5.2](#hu-52--ver-los-colores-en-vivo) Ver los colores en vivo | German | Sprint 2 |
+| [5.3](#hu-53--ver-el-detalle-de-cada-estacionamiento) Ver el detalle de cada estacionamiento | German | Sprint 2 |
+| [5.5](#hu-55--crear-y-eliminar-un-estacionamiento) Crear y eliminar un estacionamiento | German | Sprint 2 |
+| [6.2](#hu-62--ver-cuánto-se-camina-hasta-el-edificio) Ver cuánto se camina hasta el edificio | German | Sprint 2 |
+| [6.3](#hu-63--filtrar-por-puestos-para-motos-o-movilidad-reducida) Filtrar por puestos para motos o movilidad reducida | German | Sprint 2 |
 | [7.2](#hu-72--sugerir-el-estacionamiento-libre-más-cercano) Sugerir el estacionamiento libre más cercano | Manuel | [#9](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/9) |
 | [8.1](#hu-81--activar-las-notificaciones) Activar las notificaciones | Manuel | [#10](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/10) |
 | [9.1](#hu-91--crear-una-incidencia) Crear una incidencia | Sebastian | [#11](https://github.com/sebastianmoreno1793/Proyecto-Estacionamientos-UCAB/issues/11) |
@@ -475,6 +480,130 @@ BACK   front/app/api/**/route.js (la ruta) → controladores/ → tacticas/ (pre
 | Pruebas de aceptación | [criterios_sprint1.test.js](../back/pruebas/aceptacion/criterios_sprint1.test.js#L9) | Prueba el criterio de aceptación del catálogo de edificios |
 
 **Qué hace.** El administrador agrega, modifica y quita edificios. `EdificioValidador` (front) revisa el nombre y que la ubicación esté en el campus; `EdificioServicio` (back) no deja repetir el nombre. La misma lista la ve el usuario (chips del Inicio y Sugerir).
+
+---
+
+## HU 5.2 · Ver los colores en vivo
+
+**Responsable:** German · **Sprint:** 2 · **Etiqueta:** `@HU-5.2`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Front · vista | [Formato.js](../front/vistas/comunes/Formato.js#L17) | Fecha ISO → solo la hora de Caracas («3:45 p. m.»). |
+| Front · vista | [MaquetaCampus.js](../front/vistas/mapa/MaquetaCampus.js#L5) | El color cambia al momento, se resalta el que cambió y dice a qué hora se actualizó |
+| Front · vista | [PanelPuestos.js](../front/vistas/mapa/PanelPuestos.js#L4) | «Actualizado hh:mm» y resalta el que cambió de color |
+| Front · estilos | [globales.css](../front/estilos/globales.css#L447) | el que cambió de color (hay ↔ no hay ↔ cerrado) parpadea su borde dos veces. */ |
+| Front · controlador | [EstacionamientoControlador.js](../front/controladores/EstacionamientoControlador.js#L3) | Escucha también los estacionamientos nuevos y eliminados para que el mapa siempre tenga el color de ahora |
+| Back · servicio | [EstacionamientoServicio.js](../back/logica/servicios/EstacionamientoServicio.js#L4) | Cada cambio sale por el canal en vivo con su semáforo, para que el mapa cambie de color al instante |
+| Pruebas (front) | [EstacionamientoSprint2.test.js](../front/pruebas/controladores/EstacionamientoSprint2.test.js#L1) | Prueba que los cambios del canal en vivo se apliquen a la lista y se detecte el cambio de color |
+| Pruebas de aceptación | [criterios_sprint2_german.test.js](../back/pruebas/aceptacion/criterios_sprint2_german.test.js#L1) | Prueba los criterios de aceptación de los colores en vivo |
+
+**Qué hace.** Cuando entra o sale un carro, o el administrador cambia o cierra un estacionamiento, el back manda el estacionamiento con su semáforo nuevo por el canal en vivo (`/api/eventos`). El mapa lo aplica sin recargar (`EstacionamientoControlador.aplicarCambio`), resalta el que cambió de color (`cambiosDeColor`) y muestra «Actualizado hh:mm». **Nota honesta:** el semáforo en vivo ya venía de las HU 4.2 y 4.3; la 5.2 agrega el resaltado, la hora y que los estacionamientos nuevos o eliminados también lleguen en vivo, y las pruebas de aceptación.
+
+---
+
+## HU 5.3 · Ver el detalle de cada estacionamiento
+
+**Responsable:** German · **Sprint:** 2 · **Etiqueta:** `@HU-5.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/estacionamientos/[id]/route.js#L3) | GET /api/estacionamientos/:id |
+| Front · vista | [TarjetaEstacionamiento.js](../front/vistas/mapa/TarjetaEstacionamiento.js#L4) | La tarjeta trae el detalle: puestos especiales, último movimiento, entradas y salidas de hoy e incidencias pendientes |
+| Front · estilos | [globales.css](../front/estilos/globales.css#L824) | detalle debajo de las tres cifras */ |
+| Front · controlador | [EstacionamientoControlador.js](../front/controladores/EstacionamientoControlador.js#L4) | Trae el detalle de uno |
+| Front · servicio | [EstacionamientoServicio.js](../front/servicios/EstacionamientoServicio.js#L3) | Pide el detalle de uno (fetch GET /api/estacionamientos/:id) |
+| Front · DTO | [EstacionamientoDTO.js](../front/dto/EstacionamientoDTO.js#L2) | El detalle trae además el último movimiento, las cuentas de hoy y las incidencias pendientes |
+| Back · controlador | [EstacionamientoControlador.js](../back/logica/controladores/EstacionamientoControlador.js#L4) | Entrega el detalle de uno (GET /api/estacionamientos/:id) |
+| Back · servicio | [EstacionamientoServicio.js](../back/logica/servicios/EstacionamientoServicio.js#L5) | Arma el detalle con el último movimiento, lo de hoy y las incidencias pendientes |
+| Back · DTO | [EstacionamientoDTO.js](../back/logica/dto/EstacionamientoDTO.js#L4) | El detalle: último movimiento, entradas y salidas de hoy e incidencias pendientes |
+| Pruebas (front) | [EstacionamientoSprint2.test.js](../front/pruebas/controladores/EstacionamientoSprint2.test.js#L2) | Prueba el control del detalle |
+| Pruebas de unidad | [EstacionamientoSprint2.test.js](../back/pruebas/unidad/EstacionamientoSprint2.test.js#L1) | Prueba el detalle (último movimiento, hoy e incidencias) |
+| Pruebas de aceptación | [criterios_sprint2_german.test.js](../back/pruebas/aceptacion/criterios_sprint2_german.test.js#L2) | Prueba los criterios de aceptación del detalle |
+
+**Qué hace.** Al tocar un estacionamiento, la tarjeta pide `GET /api/estacionamientos/:id`. El back (`EstacionamientoServicio.detalle`) junta libres, ocupación, capacidad, puestos especiales, el último movimiento, las entradas y salidas de hoy (hora de Caracas) y cuántas incidencias siguen pendientes, sin datos de quién reportó.
+
+---
+
+## HU 5.5 · Crear y eliminar un estacionamiento
+
+**Responsable:** German · **Sprint:** 2 · **Etiqueta:** `@HU-5.5`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Ruta (API) | [route.js](../front/app/api/estacionamientos/[id]/route.js#L4) | DELETE /api/estacionamientos/:id |
+| Ruta (API) | [route.js](../front/app/api/estacionamientos/route.js#L4) | POST /api/estacionamientos para crear uno |
+| Front · vista | [FilaPuesto.js](../front/vistas/admin/FilaPuesto.js#L4) | Botón «Eliminar» (solo si está cerrado y vacío) |
+| Front · vista | [MaquetaCampus.js](../front/vistas/mapa/MaquetaCampus.js#L6) | Un estacionamiento creado aparece (y uno eliminado desaparece) sin recargar |
+| Front · vista | [NuevoEstacionamiento.js](../front/vistas/admin/NuevoEstacionamiento.js#L3) | Formulario para crear un estacionamiento nuevo |
+| Front · vista | [PantallaPuestos.js](../front/vistas/admin/PantallaPuestos.js#L4) | Arriba, el formulario para crear uno; cada fila puede eliminarse |
+| Front · vista | [ProyeccionMaqueta.js](../front/vistas/mapa/ProyeccionMaqueta.js#L1) | Ubica en la imagen de la maqueta un estacionamiento recién creado |
+| Front · controlador | [EstacionamientoControlador.js](../front/controladores/EstacionamientoControlador.js#L5) | Control de Administrar › Puestos: valida y crea, y elimina |
+| Front · validador | [NuevoEstacionamientoValidador.js](../front/validadores/NuevoEstacionamientoValidador.js#L1) | Revisa el nombre, la capacidad, los puestos especiales y que el contorno quede dentro del campus |
+| Front · servicio | [EstacionamientoServicio.js](../front/servicios/EstacionamientoServicio.js#L4) | Crea (fetch POST) y elimina (fetch DELETE) un estacionamiento |
+| Front · DTO | [NuevoEstacionamientoDTO.js](../front/dto/NuevoEstacionamientoDTO.js#L1) | Lo que manda el administrador para crear un estacionamiento |
+| Back · controlador | [EstacionamientoControlador.js](../back/logica/controladores/EstacionamientoControlador.js#L5) | Crea (POST) y elimina (DELETE), solo administrador |
+| Back · servicio | [EstacionamientoServicio.js](../back/logica/servicios/EstacionamientoServicio.js#L6) | Crea uno con nombre único y elimina solo uno cerrado y vacío |
+| Back · DTO | [EstacionamientoDTO.js](../back/logica/dto/EstacionamientoDTO.js#L5) | Lo que manda el administrador para crear uno |
+| Back · modelo | [Estacionamiento.js](../back/logica/modelos/Estacionamiento.js#L5) | Crea uno nuevo con id único y dice si se puede eliminar (cerrado y vacío) |
+| Pruebas (front) | [EstacionamientoSprint2.test.js](../front/pruebas/controladores/EstacionamientoSprint2.test.js#L3) | Prueba el control de crear y eliminar |
+| Pruebas (front) | [NuevoEstacionamientoValidador.test.js](../front/pruebas/validadores/NuevoEstacionamientoValidador.test.js#L1) | Prueba el validador del formulario «Crear un estacionamiento» |
+| Pruebas de unidad | [EstacionamientoSprint2.test.js](../back/pruebas/unidad/EstacionamientoSprint2.test.js#L2) | Prueba crear con nombre único y eliminar solo cerrado y vacío |
+| Pruebas de aceptación | [criterios_sprint2_german.test.js](../back/pruebas/aceptacion/criterios_sprint2_german.test.js#L3) | Prueba los criterios de aceptación de crear y eliminar |
+
+**Qué hace.** En Administrar › Puestos, el administrador llena «Crear un estacionamiento». `NuevoEstacionamientoValidador` (front) revisa el formato; el back (`Estacionamiento.crear`) le da un id sin tildes que no se repite y no deja repetir el nombre (409). Solo se elimina uno cerrado y sin carros (`motivoParaNoEliminar`, 409). Ambos avisan por el canal en vivo (`ESTACIONAMIENTO_NUEVO` / `ESTACIONAMIENTO_ELIMINADO`) y el mapa lo ubica en la maqueta con `ProyeccionMaqueta` (transformación afín calculada con las esquinas de los que ya estaban).
+
+---
+
+## HU 6.2 · Ver cuánto se camina hasta el edificio
+
+**Responsable:** German · **Sprint:** 2 · **Etiqueta:** `@HU-6.2`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Front · vista | [BuscadorSugerencia.js](../front/vistas/sugerencia/BuscadorSugerencia.js#L4) | Dice cuántos minutos y metros se camina desde el sugerido |
+| Front · vista | [Formato.js](../front/vistas/comunes/Formato.js#L22) | { metros, minutos } → «≈ 4 min caminando (290 m)». |
+| Front · vista | [Inicio.js](../front/vistas/inicio/Inicio.js#L3) | En la tarjeta de la sugerencia, los minutos caminando |
+| Back · servicio | [SugerenciaServicio.js](../back/logica/servicios/SugerenciaServicio.js#L5) | Cada candidato lleva los metros y minutos caminando |
+| Back · DTO | [SugerenciaDTO.js](../back/logica/dto/SugerenciaDTO.js#L2) | Cada estacionamiento lleva «caminando»: { metros, minutos } |
+| Back · modelo | [Caminata.js](../back/logica/modelos/Caminata.js#L1) | Convierte la distancia en línea recta en metros y minutos caminando |
+| Pruebas (front) | [EstacionamientoSprint2.test.js](../front/pruebas/controladores/EstacionamientoSprint2.test.js#L4) | Prueba el texto de la caminata |
+| Pruebas de unidad | [Caminata.test.js](../back/pruebas/unidad/Caminata.test.js#L1) | Prueba los metros y minutos caminando |
+| Pruebas de aceptación | [criterios_sprint2_german.test.js](../back/pruebas/aceptacion/criterios_sprint2_german.test.js#L4) | Prueba los criterios de aceptación de la distancia caminando |
+
+**Qué hace.** La sugerencia trae `caminando: { metros, minutos }`. `Caminata` toma la línea recta, le suma 30 % por los rodeos (`FACTOR_DE_RODEO = 1.3`), redondea a 10 m y cuenta 75 m por minuto (paso normal). El Inicio y Sugerir lo muestran como «≈ N min caminando (M m)».
+
+---
+
+## HU 6.3 · Filtrar por puestos para motos o movilidad reducida
+
+**Responsable:** German · **Sprint:** 2 · **Etiqueta:** `@HU-6.3`
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Front · vista | [BuscadorSugerencia.js](../front/vistas/sugerencia/BuscadorSugerencia.js#L5) | «¿Qué puesto necesitas?»: cualquiera, moto o movilidad reducida |
+| Front · vista | [FilaPuesto.js](../front/vistas/admin/FilaPuesto.js#L5) | Puestos para motos y movilidad reducida |
+| Front · vista | [MaquetaCampus.js](../front/vistas/mapa/MaquetaCampus.js#L7) | Filtro «Motos» / «Movilidad reducida» |
+| Front · vista | [PanelPuestos.js](../front/vistas/mapa/PanelPuestos.js#L5) | Muestra cuántos puestos para motos y movilidad reducida tiene cada uno |
+| Front · estilos | [globales.css](../front/estilos/globales.css#L848) | chips sobre el mapa */ |
+| Front · controlador | [EstacionamientoControlador.js](../front/controladores/EstacionamientoControlador.js#L6) | Filtra la lista y el mapa por tipo de puesto |
+| Front · controlador | [SugerenciaControlador.js](../front/controladores/SugerenciaControlador.js#L2) | Pide la sugerencia solo con puestos para motos o movilidad reducida |
+| Front · validador | [CapacidadValidador.js](../front/validadores/CapacidadValidador.js#L2) | Revisa que los puestos para motos y movilidad reducida sean enteros entre 0 y la capacidad |
+| Front · servicio | [SugerenciaServicio.js](../front/servicios/SugerenciaServicio.js#L2) | Manda «necesito=motos|movilidad» si el usuario lo pidió |
+| Front · DTO | [CambioDeEstacionamientoDTO.js](../front/dto/CambioDeEstacionamientoDTO.js#L2) | También manda cuántos puestos son para motos y para movilidad reducida |
+| Front · DTO | [EstacionamientoDTO.js](../front/dto/EstacionamientoDTO.js#L3) | Cada estacionamiento dice cuántos puestos tiene para motos y para movilidad reducida |
+| Back · controlador | [EstacionamientoControlador.js](../back/logica/controladores/EstacionamientoControlador.js#L6) | El PATCH acepta también motos y movilidadReducida |
+| Back · controlador | [SugerenciaControlador.js](../back/logica/controladores/SugerenciaControlador.js#L5) | Lee «necesito» de la dirección |
+| Back · servicio | [EstacionamientoServicio.js](../back/logica/servicios/EstacionamientoServicio.js#L7) | Guarda los puestos para motos y para movilidad reducida |
+| Back · servicio | [SugerenciaServicio.js](../back/logica/servicios/SugerenciaServicio.js#L6) | Con «necesito», solo los que tienen esos puestos |
+| Back · DTO | [EstacionamientoDTO.js](../back/logica/dto/EstacionamientoDTO.js#L6) | Cuántos puestos para motos y para movilidad reducida tiene |
+| Back · modelo | [Estacionamiento.js](../back/logica/modelos/Estacionamiento.js#L6) | Guarda cuántos puestos especiales tiene y si sirve para una necesidad |
+| Pruebas (front) | [EstacionamientoSprint2.test.js](../front/pruebas/controladores/EstacionamientoSprint2.test.js#L5) | Prueba el filtro y la sugerencia con necesidad |
+| Pruebas (front) | [NuevoEstacionamientoValidador.test.js](../front/pruebas/validadores/NuevoEstacionamientoValidador.test.js#L2) | Prueba los puestos especiales en CapacidadValidador |
+| Pruebas de unidad | [EstacionamientoSprint2.test.js](../back/pruebas/unidad/EstacionamientoSprint2.test.js#L3) | Prueba los puestos especiales y el filtro |
+| Pruebas de aceptación | [criterios_sprint2_german.test.js](../back/pruebas/aceptacion/criterios_sprint2_german.test.js#L5) | Prueba los criterios de aceptación del filtro |
+
+**Qué hace.** Cada estacionamiento tiene `motos` y `movilidadReducida` (el administrador los cambia en su fila; enteros de 0 a la capacidad). Sugerir acepta `?necesito=motos|movilidad` y solo sugiere los que tienen ese puesto (409 si ninguno; 400 si la necesidad no existe). El mapa tiene los chips «Motos» y «Movilidad reducida» para filtrar.
 
 ---
 

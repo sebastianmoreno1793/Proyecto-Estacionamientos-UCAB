@@ -1,4 +1,5 @@
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel — Control de la sugerencia: pide el más cercano y recuerda el último edificio elegido
+// @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German — Pide la sugerencia solo con puestos para motos o movilidad reducida
 // Controlador (front) · Sugerencia (Inicio y /sugerencia).
 import { Controlador } from "./Controlador.js";
 import { EdificioServicio } from "../servicios/EdificioServicio.js";
@@ -24,9 +25,12 @@ export class SugerenciaControlador extends Controlador {
 
   // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel
   // Devuelve MensajeSugerencia { sugerencia } o MensajeError { error }.
-  async sugerir(edificioId) {
+  static NECESIDADES = { motos: "Puesto para moto", movilidad: "Movilidad reducida" };
+
+  async sugerir(edificioId, necesidad = null) {
     if (!edificioId) return this.muestra("MensajeDatosNoValidos", { error: "Elige un edificio." });
-    const r = await this.#servicio.sugerir(edificioId);
+    if (necesidad && !(necesidad in SugerenciaControlador.NECESIDADES)) return this.muestra("MensajeDatosNoValidos", { error: "Elige qué tipo de puesto necesitas." });
+    const r = await this.#servicio.sugerir(edificioId, necesidad || null);
     if (!r.ok) return this.muestra("MensajeError", { error: r.error });
     this.recordarEdificio(edificioId);
     return this.muestra("MensajeSugerencia", { sugerencia: r.datos });

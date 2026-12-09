@@ -1,6 +1,8 @@
 "use client";
 // @PANTALLA Mapa › Lista «¿Dónde hay puesto?» al lado del mapa (en el celular, la hoja que sube desde abajo)
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Lista «¿Dónde hay puesto?» al lado del mapa
+// @HU-5.2 Ver los colores en vivo · German — «Actualizado hh:mm» y resalta el que cambió de color
+// @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German — Muestra cuántos puestos para motos y movilidad reducida tiene cada uno
 
 // Lista de "¿dónde hay puesto?" junto al mapa (HU 4.2): de un vistazo, cuántos puestos libres
 // hay en el campus y en cada estacionamiento, del que tiene más al que tiene menos. Los
@@ -10,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EstacionamientoControlador } from "@/controladores/EstacionamientoControlador";
 import { ColoresSemaforo } from "@/vistas/comunes/ColoresSemaforo";
+import { Formato } from "@/vistas/comunes/Formato";
 
 const TEXTO_CONEXION = {
   conectando: "Conectando…",
@@ -50,7 +53,7 @@ function useCifraAnimada(valor) {
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron
 // Muestra la lista «¿dónde hay puesto?» junto al mapa (en el celular, una hoja que sube desde abajo). HU 4.2.
 // La usa MaquetaCampus; al tocar un estacionamiento avisa con onElegir.
-export default function PanelPuestos({ estacionamientos, conexion, elegido, onElegir }) {
+export default function PanelPuestos({ estacionamientos, conexion, elegido, onElegir, actualizado = null, cambiaron = { ids: [] } }) {
   const [abierto, setAbierto] = useState(true);
   const activos = estacionamientos.filter((e) => e.activo);
   const totalLibres = activos.reduce((suma, e) => suma + e.libres, 0);
@@ -84,6 +87,7 @@ export default function PanelPuestos({ estacionamientos, conexion, elegido, onEl
         </button>
         <span className={`estado-conexion estado-${conexion}`}>
           <span className="punto" aria-hidden="true" /> {TEXTO_CONEXION[conexion]}
+          {actualizado && <span className="suave"> · Actualizado {Formato.hora(actualizado)}</span>}
         </span>
       </header>
 
@@ -91,7 +95,7 @@ export default function PanelPuestos({ estacionamientos, conexion, elegido, onEl
         {lista.map((e) => {
           const nivel = ColoresSemaforo.de(e);
           return (
-            <li key={e.id}>
+            <li key={cambiaron.ids.includes(e.id) ? `${e.id}-${cambiaron.vez}` : e.id} className={cambiaron.ids.includes(e.id) ? "cambio-color" : undefined}>
               <button
                 type="button"
                 className="panel-item"
@@ -104,6 +108,8 @@ export default function PanelPuestos({ estacionamientos, conexion, elegido, onEl
                   <small>
                     {nivel.texto}
                     {e.soloProfesores ? " · Solo profesores" : ""}
+                    {e.motos > 0 ? ` · ${e.motos} motos` : ""}
+                    {e.movilidadReducida > 0 ? ` · ${e.movilidadReducida} mov. reducida` : ""}
                   </small>
                 </span>
                 <span className="panel-libres">

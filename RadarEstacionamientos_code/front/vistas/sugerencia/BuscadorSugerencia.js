@@ -1,6 +1,8 @@
 "use client";
 // @PANTALLA Sugerir › Buscador: elegir el edificio y ver el estacionamiento sugerido
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel — Elige el edificio y muestra el estacionamiento sugerido
+// @HU-6.2 Ver cuánto se camina hasta el edificio · German — Dice cuántos minutos y metros se camina desde el sugerido
+// @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German — «¿Qué puesto necesitas?»: cualquiera, moto o movilidad reducida
 
 // HU 7.2 · Parte del navegador (front). El usuario elige el edificio y este componente le pide
 // la sugerencia a la API (back) con fetch:
@@ -39,10 +41,12 @@ export default function BuscadorSugerencia() {
   // Corre al enviar el formulario y guarda la sugerencia o el mensaje de error. [fetch]
   async function buscar(evento) {
     evento.preventDefault();
-    const edificio = new FormData(evento.currentTarget).get("edificioId");
+    const formulario = new FormData(evento.currentTarget);
+    const edificio = formulario.get("edificioId");
+    const necesidad = formulario.get("necesito") || null; // @HU-6.3 · German
     setBuscando(true);
     // @FETCH Sugerir › GET /api/sugerencia — pide el estacionamiento libre más cercano al edificio elegido
-    const r = await controlador.sugerir(edificio);
+    const r = await controlador.sugerir(edificio, necesidad);
     setResultado(r.interfaz === "MensajeSugerencia" ? r.sugerencia : { error: r.error });
     setBuscando(false);
   }
@@ -51,6 +55,18 @@ export default function BuscadorSugerencia() {
     <>
       <form className={estilos.tarjeta} onSubmit={buscar}>
         <SelectorEdificio edificios={edificios} etiqueta="¿A qué edificio vas?" />
+        {/* @HU-6.3 Filtrar por puestos para motos o movilidad reducida · German */}
+        <label className={estilos.campo}>
+          ¿Qué puesto necesitas?
+          <select name="necesito" defaultValue="">
+            <option value="">Cualquiera</option>
+            {Object.entries(SugerenciaControlador.NECESIDADES).map(([valor, texto]) => (
+              <option key={valor} value={valor}>
+                {texto}
+              </option>
+            ))}
+          </select>
+        </label>
         <button type="submit" className={estilos.boton} disabled={buscando}>
           {buscando ? "Buscando…" : "Sugerir estacionamiento"}
         </button>
@@ -90,7 +106,9 @@ export default function BuscadorSugerencia() {
                 <dd className="cifra">{resultado.sugerido.capacidad}</dd>
               </div>
             </dl>
-            <p className={estilos.ayuda}>Distancia en línea recta desde el edificio.</p>
+            {/* @HU-6.2 Ver cuánto se camina hasta el edificio · German */}
+            <p className={estilos.exito}>{Formato.caminando(resultado.sugerido.caminando)}</p>
+            <p className={estilos.ayuda}>Distancia en línea recta desde el edificio; caminando se cuenta un 30 % más por los rodeos, a paso normal.</p>
             <Link href={`/mapa?estacionamiento=${encodeURIComponent(resultado.sugerido.id)}`} className="boton-secundario">
               Ver en el mapa
             </Link>
@@ -105,7 +123,7 @@ export default function BuscadorSugerencia() {
                 <li key={a.id} className={estilos.tarjeta}>
                   <strong>{a.nombre}</strong>
                   <span className={estilos.ayuda}>
-                    <span className="cifra">{textoLibres(a.libres)}</span> · a {metros(a.distancia)}
+                    <span className="cifra">{textoLibres(a.libres)}</span> · {Formato.caminando(a.caminando) || `a ${metros(a.distancia)}`}
                   </span>
                 </li>
               ))}
