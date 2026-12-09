@@ -1,4 +1,4 @@
-// Extensión «Radar · Historias de usuario» (v1.6.0).
+// Extensión «Radar · Historias de usuario» (v1.7.0).
 // Lee las etiquetas «@HU-x.y Nombre · Responsable — detalle» de los archivos del proyecto y:
 //   1. En el explorador, marca cada archivo con su épica (por ejemplo «9») y, al pasar el mouse,
 //      dice de qué HU es, sin abrirlo.
@@ -740,66 +740,134 @@ async function construirSecuenciaDe(hu) {
   const nDtoBack = elegirPrimero(["dto_back"]);
 
   const cajasLapiz = [actor];
+  const metaCajas = new Map();
+  metaCajas.set(actor, { nombre: actor, sub: "[Actor · Externo]", rol: "actor", uri: null, linea: 0 });
   const pasosLapiz = [];
   let prevL = actor;
 
-  const pushLapiz = (hacia, texto) => {
-    if (!cajasLapiz.includes(hacia)) cajasLapiz.push(hacia);
-    pasosLapiz.push({ num: pasosLapiz.length + 1, desde: prevL, hacia, texto });
-    prevL = hacia;
+  const regCaja = (nombre, sub, rol, nodo) => {
+    if (!cajasLapiz.includes(nombre)) cajasLapiz.push(nombre);
+    if (!metaCajas.has(nombre)) {
+      metaCajas.set(nombre, {
+        nombre,
+        sub,
+        rol,
+        uri: nodo ? nodo.uri : null,
+        linea: nodo ? nodo.linea : 0,
+      });
+    }
+  };
+
+  const pushLapiz = (hacia, sub, rol, nodo, texto, opts = {}) => {
+    regCaja(hacia, sub, rol, nodo);
+    pasosLapiz.push({
+      num: pasosLapiz.length + 1,
+      desde: opts.desde || prevL,
+      hacia,
+      texto,
+      tipo: opts.tipo || "call",
+      zona: opts.zona || "pre",
+      uri: nodo ? nodo.uri : null,
+      linea: nodo ? nodo.linea : 0,
+    });
+    if (!opts.noAvanzar) prevL = hacia;
   };
 
   if (nPantalla) {
-    pushLapiz(nPantalla.clase, `Inicia acción en pantalla (${nPantalla.detalle || nPantalla.archivo})`);
+    pushLapiz(nPantalla.clase, "[Front React]", "front", nPantalla, `Inicia acción en pantalla`, { zona: "pre" });
   }
   if (nCtrlFront) {
-    const notaVal = nValidador ? ` + valida con ${nValidador.clase}` : "";
-    pushLapiz(nCtrlFront.clase + " (Front)", `${nCtrlFront.metodos[0] || "ejecutar()"}${notaVal}`);
+    const notaVal = nValidador ? ` + ${nValidador.clase}.revisar()` : "";
+    pushLapiz(nCtrlFront.clase + " (Front)", "[Controlador Front]", "front", nCtrlFront, `${nCtrlFront.metodos[0] || "ejecutar()"}${notaVal}`, { zona: "pre" });
   }
   if (nSrvFront) {
     const rutaTxt = [...rutasHTTP][0] || "fetch /api/...";
-    pushLapiz(nSrvFront.clase + " (HTTP)", `${rutaTxt}`);
+    pushLapiz(nSrvFront.clase + " (HTTP)", "[Servicio Front]", "front", nSrvFront, `${rutaTxt}`, { zona: "pre" });
   }
   if (nCtrlBack || nRutaApi) {
     const nombreCB = nCtrlBack ? nCtrlBack.clase + " (Back)" : nRutaApi.clase;
-    const notaSec = requiereAdmin ? " [revisa sesión + rol admin]" : requiereSesion ? " [revisa sesión]" : requiereSensor ? " [revisa clave sensor]" : "";
-    pushLapiz(nombreCB, `${nCtrlBack?.metodos[0] || [...rutasHTTP][0] || "recibir(peticion)"}${notaSec}`);
+    const notaSec = requiereAdmin ? " [sesión + admin]" : requiereSesion ? " [sesión]" : requiereSensor ? " [x-clave-sensor]" : "";
+    pushLapiz(nombreCB, "[Controlador Back]", "back", nCtrlBack || nRutaApi, `${nCtrlBack?.metodos[0] || [...rutasHTTP][0] || "recibir(peticion)"}${notaSec}`, { zona: "pre" });
   }
   if (nTactica) {
-    pasosLapiz.push({
-      num: pasosLapiz.length + 1,
-      desde: prevL,
-      hacia: nTactica.clase,
-      texto: `Verifica táctica: ${nTactica.metodos[0] || nTactica.detalle || "validar()"}`,
-    });
-    if (!cajasLapiz.includes(nTactica.clase)) cajasLapiz.push(nTactica.clase);
+    pushLapiz(nTactica.clase, "[Táctica Back]", "tactica", nTactica, `${nTactica.metodos[0] || "validar()"}`, { zona: "pre", noAvanzar: true });
   }
   if (nSrvBack) {
-    const notaMod = nModelo ? ` (usa modelo ${nModelo.clase})` : "";
-    pushLapiz(nSrvBack.clase + " (Back)", `${nSrvBack.metodos[0] || "procesar()"}${notaMod}`);
+    const notaMod = nModelo ? ` → ${nModelo.clase}` : "";
+    pushLapiz(nSrvBack.clase + " (Back)", "[Servicio Back]", "back", nSrvBack, `${nSrvBack.metodos[0] || "procesar()"}${notaMod}`, { zona: "alt" });
   }
   if (nRepo) {
-    pushLapiz(`${nRepo.clase} / AlmacenEnMemoria`, `Lee o guarda registro (${nRepo.metodos[0] || "guardar/buscar"})`);
+    pushLapiz(`${nRepo.clase}`, "[Repo / AlmacenEnMemoria]", "datos", nRepo, `${nRepo.metodos[0] || "guardar / buscar"}()`, { zona: "alt" });
   }
   if (emiteSSE) {
-    const evs = [...eventosSSE].join(", ");
-    if (!cajasLapiz.includes("EventosEnVivoServicio (SSE)")) cajasLapiz.push("EventosEnVivoServicio (SSE)");
-    pasosLapiz.push({
-      num: pasosLapiz.length + 1,
+    const evs = [...eventosSSE].slice(0, 2).join(", ");
+    pushLapiz("EventosEnVivoServicio", "[SSE · Tiempo real]", "datos", null, `emitir('${evs || "EVENTO"}') vía SSE`, {
       desde: nSrvBack ? nSrvBack.clase + " (Back)" : prevL,
-      hacia: "EventosEnVivoServicio (SSE)",
-      texto: `emitir(${evs || "EVENTO"}) → actualiza pantallas conectadas`,
+      zona: "alt",
+      noAvanzar: true,
     });
   }
   if (nCtrlBack) {
     const destinoResp = nPantalla ? nPantalla.clase : actor;
+    const nombreCB = nCtrlBack.clase + " (Back)";
     pasosLapiz.push({
       num: pasosLapiz.length + 1,
-      desde: nCtrlBack.clase + " (Back)",
+      desde: nombreCB,
       hacia: destinoResp,
-      texto: `Respuesta JSON (${nDtoBack ? nDtoBack.clase + ".desdeModelo()" : "DTO"}) → actualiza UI`,
+      texto: `200 OK { ${nDtoBack ? nDtoBack.clase : "DTO"} } → UI actualizada`,
+      tipo: "return",
+      zona: "alt",
+      uri: nDtoBack ? nDtoBack.uri : nCtrlBack.uri,
+      linea: nDtoBack ? nDtoBack.linea : nCtrlBack.linea,
     });
   }
+
+  // Flechas del bloque else (camino alterno / error) para el diagrama gráfico
+  const pasosElse = [];
+  const destinoErr = nPantalla ? nPantalla.clase : actor;
+  const origenCtrlBack = nCtrlBack ? nCtrlBack.clase + " (Back)" : (nRutaApi ? nRutaApi.clase : prevL);
+  if (nValidador && nCtrlFront) {
+    pasosElse.push({
+      desde: nCtrlFront.clase + " (Front)",
+      hacia: destinoErr,
+      texto: `Error validación (${nValidador.clase}) → muestra mensaje en pantalla`,
+      tipo: "return",
+    });
+  }
+  if (requiereAdmin) {
+    pasosElse.push({
+      desde: origenCtrlBack,
+      hacia: destinoErr,
+      texto: `401 / 403 Sin sesión o sin permiso de administrador`,
+      tipo: "return",
+    });
+  } else if (requiereSesion || requiereSensor) {
+    pasosElse.push({
+      desde: origenCtrlBack,
+      hacia: destinoErr,
+      texto: requiereSensor ? `401 Clave de sensor inválida (x-clave-sensor)` : `401 Sin sesión vigente (ControlDeAcceso)`,
+      tipo: "return",
+    });
+  }
+  if (motivosError.size > 0) {
+    const resumenErr = [...motivosError].slice(0, 3).join(" · ");
+    pasosElse.push({
+      desde: origenCtrlBack,
+      hacia: destinoErr,
+      texto: `ErrorDeNegocio (${resumenErr})`,
+      tipo: "return",
+    });
+  }
+  if (pasosElse.length === 0) {
+    pasosElse.push({
+      desde: origenCtrlBack,
+      hacia: destinoErr,
+      texto: `400 / 409 Error de validación o regla de negocio`,
+      tipo: "return",
+    });
+  }
+
+  const cajasLapizMeta = cajasLapiz.map((c) => metaCajas.get(c) || { nombre: c, sub: "", rol: "datos", uri: null, linea: 0 });
 
   // Guion rápido (3 frases para responder con seguridad)
   const guion = [
@@ -838,15 +906,223 @@ async function construirSecuenciaDe(hu) {
     alternos,
     pruebas,
     cajasLapiz,
+    cajasLapizMeta,
     pasosLapiz,
+    pasosElse,
     guion,
     mermaidLapiz,
     mermaid: mermaidLineas.join("\n"),
   };
 }
 
+
+function truncar(s, max) {
+  const str = String(s || "");
+  return str.length > max ? str.slice(0, max - 1) + "…" : str;
+}
+
+function renderSvgSecuencia(data) {
+  const cajas = data.cajasLapizMeta || [];
+  const pasos = data.pasosLapiz || [];
+  const pasosElse = data.pasosElse || [];
+  if (cajas.length === 0) return "";
+
+  const colW = 190;
+  const padL = 36;
+  const noteW = 245;
+  const boxW = 166;
+  const boxH = 54;
+  const rowH = 52;
+
+  const colIndex = new Map();
+  cajas.forEach((c, i) => colIndex.set(c.nombre, i));
+  const xDe = (nombre) => {
+    const idx = colIndex.has(nombre) ? colIndex.get(nombre) : 0;
+    return padL + idx * colW + Math.floor(colW / 2);
+  };
+
+  const diagramW = padL + cajas.length * colW;
+  const W = diagramW + noteW + 24;
+
+  const prePasos = pasos.filter((p) => p.zona === "pre");
+  const altPasos = pasos.filter((p) => p.zona === "alt");
+
+  const headerH = 122;
+  const topBoxY = headerH + 8;
+  const lifelineStartY = topBoxY + boxH + 8;
+
+  let y = lifelineStartY + 26;
+  const preCoords = prePasos.map((p) => {
+    const cy = y;
+    y += rowH;
+    return { ...p, y: cy };
+  });
+
+  const altTopY = y - 10;
+  y += 28; // header inside alt box
+  const altCoords = altPasos.map((p) => {
+    const cy = y;
+    y += rowH;
+    return { ...p, y: cy };
+  });
+  const altBottomY = y + 8;
+
+  const elseTopY = altBottomY + 12;
+  y = elseTopY + 36;
+  const elseCoords = pasosElse.map((p) => {
+    const cy = y;
+    y += rowH;
+    return { ...p, y: cy };
+  });
+  const elseBottomY = y + 8;
+
+  const lifelineEndY = elseBottomY + 18;
+  const footerY = lifelineEndY + 14;
+  const H = footerY + 72;
+
+  const colores = {
+    front: { fill: "#d9edf2", stroke: "#45818e", text: "#0f172a" },
+    back: { fill: "#fef3c7", stroke: "#d97706", text: "#0f172a" },
+    tactica: { fill: "#dcfce7", stroke: "#15803d", text: "#0f172a" },
+    datos: { fill: "#dbeafe", stroke: "#3b82f6", text: "#0f172a" },
+  };
+
+  const parts = [];
+  parts.push(`<svg id="seqSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="background:#ffffff;border-radius:10px;display:block;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">`);
+  parts.push(`<defs>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/>
+    </marker>
+  </defs>`);
+
+  // Title & HU pill (exact style from delivered diagrams)
+  parts.push(`<text x="24" y="34" font-size="18" font-weight="800" fill="#0f172a">HU ${escaparHtml(data.hu)} · ${escaparHtml(truncar(data.nombre, 58))} — Diagrama de Secuencia</text>`);
+  const pillW = Math.min(440, Math.max(250, (data.responsable || "Equipo").length * 8 + 230));
+  parts.push(`<rect x="${W - pillW - 20}" y="12" width="${pillW}" height="30" rx="6" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.5"/>`);
+  parts.push(`<text x="${W - pillW / 2 - 20}" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Historia de Usuario: HU ${escaparHtml(data.hu)} · ${escaparHtml(data.responsable || "Equipo")}</text>`);
+
+  // Post-it INICIO (top-left)
+  const rutaInicio = (data.rutasHTTP && data.rutasHTTP[0]) ? data.rutasHTTP[0] : "Flujo de pantalla";
+  parts.push(`<rect x="24" y="50" width="460" height="54" rx="4" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.4"/>`);
+  parts.push(`<text x="36" y="70" font-size="11.5" font-weight="800" fill="#713f12">INICIO · Viene de:</text>`);
+  parts.push(`<text x="155" y="70" font-size="11.5" fill="#713f12">${escaparHtml(truncar(data.actor, 42))}</text>`);
+  parts.push(`<text x="36" y="90" font-size="11" font-style="italic" fill="#854d0e">Entrada principal: ${escaparHtml(truncar(rutaInicio, 60))}</text>`);
+
+  // Lifelines (behind boxes & arrows)
+  cajas.forEach((c, idx) => {
+    const cx = padL + idx * colW + Math.floor(colW / 2);
+    parts.push(`<line x1="${cx}" y1="${lifelineStartY}" x2="${cx}" y2="${lifelineEndY}" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5,5"/>`);
+  });
+
+  // Participant headers
+  cajas.forEach((c, idx) => {
+    const cx = padL + idx * colW + Math.floor(colW / 2);
+    if (c.rol === "actor") {
+      // Purple stickman actor like delivered diagram
+      const headY = topBoxY + 10;
+      parts.push(`<g class="svg-node">`);
+      parts.push(`<circle cx="${cx}" cy="${headY}" r="8" fill="none" stroke="#8b5cf6" stroke-width="2"/>`);
+      parts.push(`<line x1="${cx}" y1="${headY + 8}" x2="${cx}" y2="${headY + 26}" stroke="#8b5cf6" stroke-width="2"/>`);
+      parts.push(`<line x1="${cx - 12}" y1="${headY + 15}" x2="${cx + 12}" y2="${headY + 15}" stroke="#8b5cf6" stroke-width="2"/>`);
+      parts.push(`<line x1="${cx}" y1="${headY + 26}" x2="${cx - 10}" y2="${headY + 38}" stroke="#8b5cf6" stroke-width="2"/>`);
+      parts.push(`<line x1="${cx}" y1="${headY + 26}" x2="${cx + 10}" y2="${headY + 38}" stroke="#8b5cf6" stroke-width="2"/>`);
+      parts.push(`<text x="${cx}" y="${topBoxY + 58}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${escaparHtml(truncar(c.nombre, 26))}</text>`);
+      parts.push(`<text x="${cx}" y="${topBoxY + 71}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">[Actor]</text>`);
+      parts.push(`</g>`);
+    } else {
+      const pal = colores[c.rol] || colores.datos;
+      const bx = cx - Math.floor(boxW / 2);
+      const clickAttr = c.uri ? `class="svg-click" data-uri="${escaparHtml(c.uri)}" data-linea="${c.linea}" style="cursor:pointer;"` : "";
+      parts.push(`<g ${clickAttr}>`);
+      parts.push(`<rect x="${bx}" y="${topBoxY}" width="${boxW}" height="${boxH}" rx="8" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="2"/>`);
+      parts.push(`<text x="${cx}" y="${topBoxY + 23}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${pal.text}">${escaparHtml(truncar(c.nombre, 24))}</text>`);
+      parts.push(`<text x="${cx}" y="${topBoxY + 40}" text-anchor="middle" font-size="10" font-weight="600" fill="#334155">${escaparHtml(truncar(c.sub, 26))}</text>`);
+      parts.push(`</g>`);
+    }
+  });
+
+  // Fragment boxes (alt & else)
+  const fragX = 24;
+  const fragW = diagramW - 14;
+  parts.push(`<rect x="${fragX}" y="${altTopY}" width="${fragW}" height="${altBottomY - altTopY}" rx="4" fill="rgba(248,250,252,0.55)" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6,4"/>`);
+  parts.push(`<text x="${fragX + 12}" y="${altTopY + 18}" font-size="11" font-weight="800" fill="#334155">alt  [Flujo estándar · Camino feliz → HU ${escaparHtml(data.hu)}]</text>`);
+
+  parts.push(`<rect x="${fragX}" y="${elseTopY}" width="${fragW}" height="${elseBottomY - elseTopY}" rx="4" fill="rgba(220,252,231,0.35)" stroke="#15803d" stroke-width="1.6" stroke-dasharray="6,4"/>`);
+  parts.push(`<text x="${fragX + 12}" y="${elseTopY + 18}" font-size="11" font-weight="800" fill="#15803d">else  [Camino alterno · Validación / Seguridad / ErrorDeNegocio]</text>`);
+
+  // Helper to draw an arrow + clean pill label
+  const drawArrow = (p, color, marker, dashed, prefix) => {
+    const x1 = xDe(p.desde);
+    const x2 = xDe(p.hacia);
+    const py = p.y;
+    const label = truncar((prefix ? `${prefix}. ` : "") + p.texto, 66);
+    const clickAttr = p.uri ? `class="svg-click" data-uri="${escaparHtml(p.uri)}" data-linea="${p.linea}" style="cursor:pointer;"` : "";
+
+    parts.push(`<g ${clickAttr}>`);
+    if (x1 === x2) {
+      // Self-call loop
+      parts.push(`<path d="M ${x1} ${py - 6} H ${x1 + 42} V ${py + 12} H ${x1 + 3}" fill="none" stroke="${color}" stroke-width="1.8" marker-end="url(#${marker})"/>`);
+      const tw = Math.min(260, label.length * 6.3 + 14);
+      parts.push(`<rect x="${x1 + 46}" y="${py - 10}" width="${tw}" height="20" rx="4" fill="#ffffff" fill-opacity="0.92"/>`);
+      parts.push(`<text x="${x1 + 52}" y="${py + 4}" font-size="11" font-weight="700" fill="${color}">${escaparHtml(label)}</text>`);
+    } else {
+      const dashAttr = dashed ? `stroke-dasharray="6,4"` : "";
+      parts.push(`<line x1="${x1}" y1="${py}" x2="${x2}" y2="${py}" stroke="${color}" stroke-width="2" ${dashAttr} marker-end="url(#${marker})"/>`);
+      const mx = Math.round((x1 + x2) / 2);
+      const tw = Math.min(Math.abs(x2 - x1) + 120, label.length * 6.2 + 16);
+      parts.push(`<rect x="${mx - tw / 2}" y="${py - 22}" width="${tw}" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>`);
+      parts.push(`<text x="${mx}" y="${py - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="${color}">${escaparHtml(label)}</text>`);
+    }
+    parts.push(`</g>`);
+  };
+
+  preCoords.forEach((p) => drawArrow(p, "#1e293b", "arrDark", p.tipo === "return", p.num));
+  altCoords.forEach((p) => drawArrow(p, "#1e293b", "arrDark", p.tipo === "return", p.num));
+  elseCoords.forEach((p) => drawArrow(p, "#15803d", "arrGreen", true, ""));
+
+  // Right-side yellow post-its (matching delivered diagram style)
+  const noteX = diagramW + 18;
+  parts.push(`<rect x="${noteX}" y="${altTopY + 12}" width="${noteW - 14}" height="82" rx="4" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.4"/>`);
+  parts.push(`<text x="${noteX + 10}" y="${altTopY + 32}" font-size="11" font-weight="800" fill="#713f12">Flujo estándar (Camino feliz):</text>`);
+  parts.push(`<text x="${noteX + 10}" y="${altTopY + 50}" font-size="10.5" fill="#713f12">→ Aplica reglas en Servicio Back</text>`);
+  parts.push(`<text x="${noteX + 10}" y="${altTopY + 66}" font-size="10.5" fill="#713f12">→ Persiste en AlmacenEnMemoria</text>`);
+  parts.push(`<text x="${noteX + 10}" y="${altTopY + 82}" font-size="10.5" fill="#713f12">→ Devuelve DTO limpio (200 OK)</text>`);
+
+  parts.push(`<rect x="${noteX}" y="${elseTopY + 6}" width="${noteW - 14}" height="${Math.max(66, elseBottomY - elseTopY - 12)}" rx="4" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.4"/>`);
+  parts.push(`<text x="${noteX + 10}" y="${elseTopY + 26}" font-size="11" font-weight="800" fill="#713f12">Flujo alterno (Errores):</text>`);
+  const altResumen1 = (data.alternos && data.alternos[0]) ? truncar(data.alternos[0], 34) : "Validación / ControlDeAcceso";
+  const altResumen2 = (data.alternos && data.alternos[1]) ? truncar(data.alternos[1], 34) : "ErrorDeNegocio (400/401/403/409)";
+  parts.push(`<text x="${noteX + 10}" y="${elseTopY + 44}" font-size="10" fill="#713f12">• ${escaparHtml(altResumen1)}</text>`);
+  parts.push(`<text x="${noteX + 10}" y="${elseTopY + 60}" font-size="10" fill="#713f12">• ${escaparHtml(altResumen2)}</text>`);
+
+  // Bottom-left FIN post-it + Bottom-right Legend
+  parts.push(`<rect x="24" y="${footerY}" width="420" height="52" rx="4" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.4"/>`);
+  parts.push(`<text x="36" y="${footerY + 20}" font-size="11.5" font-weight="800" fill="#713f12">FIN · Resultado:</text>`);
+  parts.push(`<text x="36" y="${footerY + 38}" font-size="10.5" fill="#854d0e">UI actualizada con DTO limpio (o mensaje claro si hay error 4xx)</text>`);
+
+  const legX = 460;
+  const legW = Math.max(460, W - legX - 20);
+  parts.push(`<rect x="${legX}" y="${footerY}" width="${legW}" height="52" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>`);
+  parts.push(`<text x="${legX + 14}" y="${footerY + 21}" font-size="11" font-weight="800" fill="#0f172a">Leyenda:</text>`);
+  parts.push(`<rect x="${legX + 74}" y="${footerY + 12}" width="10" height="10" fill="#45818e"/><text x="${legX + 89}" y="${footerY + 21}" font-size="10.5" fill="#334155">Front React</text>`);
+  parts.push(`<rect x="${legX + 165}" y="${footerY + 12}" width="10" height="10" fill="#d97706"/><text x="${legX + 180}" y="${footerY + 21}" font-size="10.5" fill="#334155">Back (Ctrl/Srv)</text>`);
+  parts.push(`<rect x="${legX + 275}" y="${footerY + 12}" width="10" height="10" fill="#15803d"/><text x="${legX + 290}" y="${footerY + 21}" font-size="10.5" fill="#334155">Táctica / Alt</text>`);
+  parts.push(`<rect x="${legX + 370}" y="${footerY + 12}" width="10" height="10" fill="#3b82f6"/><text x="${legX + 385}" y="${footerY + 21}" font-size="10.5" fill="#334155">Datos / SSE</text>`);
+  parts.push(`<text x="${legX + 14}" y="${footerY + 41}" font-size="10" fill="#64748b">Tip: haz clic en cualquier caja o flecha del diagrama para abrir ese archivo exacto en VS Code.</text>`);
+
+  parts.push(`</svg>`);
+  return parts.join("\n");
+}
+
 function renderHtmlSecuencia(data) {
 
+  const svgGrafico = renderSvgSecuencia(data);
   const guionHtml = (data.guion || []).map((g) => `<li>${g}</li>`).join("");
   const pillsLapiz = (data.cajasLapiz || [])
     .map((p, i) => `<span class="pill pill-lapiz"><span class="idx">${i + 1}</span> ${escaparHtml(p)}</span>`)
@@ -942,6 +1218,11 @@ function renderHtmlSecuencia(data) {
     .lapiz-box ol { margin: 8px 0 10px; padding-left: 20px; }
     .lapiz-box li { margin-bottom: 6px; font-size: 0.92rem; }
     .pill-lapiz { background: rgba(250, 204, 21, 0.22); color: inherit; border: 1px solid rgba(250, 204, 21, 0.6); }
+    .svg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .svg-stage { background: #ffffff; border: 2px solid var(--vscode-panel-border); border-radius: 12px; padding: 12px; overflow: auto; margin-bottom: 20px; box-shadow: 0 4px 18px rgba(0,0,0,0.22); }
+    .svg-inner { transform-origin: top left; transition: transform 0.15s ease; display: inline-block; }
+    .tool-btn { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-panel-border); border-radius: 6px; padding: 5px 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .tool-btn:hover { background: var(--vscode-button-secondaryHoverBackground); }
     pre { background: var(--vscode-textCodeBlock-background); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.82rem; }
     .copy-btn { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; margin-bottom: 8px; }
     .copy-btn:hover { background: var(--vscode-button-hoverBackground); }
@@ -954,6 +1235,17 @@ function renderHtmlSecuencia(data) {
   <div class="meta">Responsable: <strong>${escaparHtml(data.responsable || "Equipo")}</strong> · Actor principal: <strong>${escaparHtml(data.actor)}</strong></div>
   ${data.resumen ? `<div class="resumen"><strong>Qué hace:</strong> ${escaparHtml(data.resumen)}</div>` : ""}
 
+  <div class="svg-toolbar">
+    <button class="tool-btn" id="zoomOutBtn">− Alejar</button>
+    <button class="tool-btn" id="zoomResetBtn">100%</button>
+    <button class="tool-btn" id="zoomInBtn">+ Acercar</button>
+    <button class="copy-btn" style="margin:0;" id="copyLapizBtn">Copiar Mermaid</button>
+    <span class="muted" style="margin-left:auto;">Clic en cualquier caja o flecha → abre el archivo en VS Code</span>
+  </div>
+  <div class="svg-stage">
+    <div class="svg-inner" id="svgInner">${svgGrafico}</div>
+  </div>
+
   <div class="guion-box">
     <strong>Cómo explicarlo con seguridad (20 segundos):</strong>
     <ul>${guionHtml}</ul>
@@ -963,7 +1255,7 @@ function renderHtmlSecuencia(data) {
     <h2 style="margin-top:0; border:none;">✏️ Versión Hoja y Lápiz (para dibujar en 2 minutos · ${data.cajasLapiz.length} cajas)</h2>
     <div class="participants">${pillsLapiz}</div>
     <ol>${pasosLapizHtml}</ol>
-    <button class="copy-btn" id="copyLapizBtn">Copiar Mermaid limpio (Hoja y Lápiz)</button>
+
   </div>
 
   <h2>1. Detalle completo: todas las cajas y archivos (izquierda → derecha)</h2>
@@ -989,6 +1281,17 @@ function renderHtmlSecuencia(data) {
     document.querySelectorAll('.open-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         vscode.postMessage({ comando: 'abrir', uri: btn.dataset.uri, linea: Number(btn.dataset.linea) });
+      });
+    });
+    let zoom = 1;
+    const svgInner = document.getElementById('svgInner');
+    const aplicarZoom = () => { if (svgInner) svgInner.style.transform = 'scale(' + zoom + ')'; };
+    document.getElementById('zoomInBtn')?.addEventListener('click', () => { zoom = Math.min(1.8, +(zoom + 0.15).toFixed(2)); aplicarZoom(); });
+    document.getElementById('zoomOutBtn')?.addEventListener('click', () => { zoom = Math.max(0.55, +(zoom - 0.15).toFixed(2)); aplicarZoom(); });
+    document.getElementById('zoomResetBtn')?.addEventListener('click', () => { zoom = 1; aplicarZoom(); });
+    document.querySelectorAll('.svg-click').forEach(el => {
+      el.addEventListener('click', () => {
+        if (el.dataset.uri) vscode.postMessage({ comando: 'abrir', uri: el.dataset.uri, linea: Number(el.dataset.linea || 0) });
       });
     });
     document.getElementById('copyLapizBtn').addEventListener('click', () => {

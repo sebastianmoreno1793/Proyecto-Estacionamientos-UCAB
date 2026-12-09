@@ -1,8 +1,8 @@
 {
   "name": "radar-hu",
   "displayName": "Radar · Historias de usuario",
-  "description": "Muestra a qué HU pertenece cada archivo (@HU-x.y), busca clases/métodos del papel (⌘⌥C), pantallas/fetch/HU (⌘⌥H) y genera el camino para Diagrama de Secuencia en hoja y lápiz o detallado (⌘⌥S).",
-  "version": "1.6.0",
+  "description": "Muestra a qué HU pertenece cada archivo (@HU-x.y), busca clases/métodos del papel (⌘⌥C), pantallas/fetch/HU (⌘⌥H) y dibuja el Diagrama de Secuencia gráfico UML de cualquier HU (⌘⌥S).",
+  "version": "1.7.0",
   "publisher": "radar-ucab",
   "license": "UNLICENSED",
   "repository": {
