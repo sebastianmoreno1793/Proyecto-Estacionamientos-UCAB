@@ -25,7 +25,6 @@ export default function PantallaIncidencias() {
   const incidencias = datos?.incidencias ?? [];
   const estados = datos?.estados ?? [
     { id: "pendiente", nombre: "Pendiente" },
-    { id: "en_proceso", nombre: "En proceso" },
     { id: "atendida", nombre: "Atendida" },
   ];
 

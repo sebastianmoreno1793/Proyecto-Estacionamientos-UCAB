@@ -1,5 +1,5 @@
 // @HU-9.1 Crear una incidencia · Sebastian — Registra la incidencia como «pendiente» si el estacionamiento existe y está abierto
-// @HU-9.2 Actualizar el estado de una incidencia · Sebastian — Vigilancia cambia el estado (pendiente / en_proceso / atendida)
+// @HU-9.2 Actualizar el estado de una incidencia · Sebastian — Vigilancia cambia el estado (pendiente / atendida)
 // @HU-9.3 Consultar el listado y el estado de las incidencias · Sebastian — Lista incidencias recientes con filtros opcionales
 // @HU-9.4 Eliminar una incidencia · Sebastian — Elimina una incidencia existente del registro
 // Servicio · Incidencias.

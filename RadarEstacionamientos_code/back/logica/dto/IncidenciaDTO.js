@@ -13,7 +13,7 @@ export class IncidenciaDTO {
   }
 
   // @HU-9.2 Actualizar el estado de una incidencia · Sebastian
-  // { "estado": "en_proceso" }
+  // { "estado": "atendida" }
   static cambioDeEstado(cuerpo) {
     return new IncidenciaDTO({ estado: String(cuerpo.estado ?? "").trim() });
   }

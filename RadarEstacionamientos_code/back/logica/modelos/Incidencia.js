@@ -1,5 +1,5 @@
 // @HU-9.1 Crear una incidencia · Sebastian — La incidencia nace «pendiente», con fecha y hora, solo en estacionamientos abiertos
-// @HU-9.2 Actualizar el estado de una incidencia · Sebastian — Estados válidos (pendiente, en_proceso, atendida) y transición controlada
+// @HU-9.2 Actualizar el estado de una incidencia · Sebastian — Estados válidos (pendiente, atendida) y transición controlada
 // Modelo · Un problema que un conductor reporta en un estacionamiento.
 import { randomUUID } from "node:crypto";
 import { ErrorDeNegocio } from "./ErrorDeNegocio.js";
@@ -13,13 +13,11 @@ export class Incidencia {
   ];
 
   static PENDIENTE = "pendiente";
-  static EN_PROCESO = "en_proceso";
   static ATENDIDA = "atendida";
 
   // @HU-9.2 Actualizar el estado de una incidencia · Sebastian — estados del ciclo de vigilancia
   static ESTADOS = [
     { id: Incidencia.PENDIENTE, nombre: "Pendiente" },
-    { id: Incidencia.EN_PROCESO, nombre: "En proceso" },
     { id: Incidencia.ATENDIDA, nombre: "Atendida" },
   ];
 
@@ -76,7 +74,7 @@ export class Incidencia {
   }
 
   // @HU-9.2 Actualizar el estado de una incidencia · Sebastian
-  // REGLA DE NEGOCIO: solo se aceptan estados del ciclo de vigilancia (pendiente, en_proceso, atendida).
+  // REGLA DE NEGOCIO: solo se aceptan estados del ciclo de vigilancia (pendiente, atendida).
   cambiarEstado(nuevoEstado, ahora = new Date()) {
     const limpio = String(nuevoEstado ?? "").trim();
     if (!Incidencia.nombreDeEstado(limpio)) {

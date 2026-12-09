@@ -4,18 +4,19 @@ import assert from "node:assert/strict";
 import { EstadoIncidenciaValidador } from "../../validadores/EstadoIncidenciaValidador.js";
 
 describe("EstadoIncidenciaValidador (HU 9.2)", () => {
-  test("acepta pendiente, en_proceso y atendida", () => {
+  test("acepta pendiente y atendida", () => {
     const validador = new EstadoIncidenciaValidador();
-    for (const estado of ["pendiente", "en_proceso", "atendida"]) {
+    for (const estado of ["pendiente", "atendida"]) {
       const r = validador.validar({ estado });
       assert.equal(r.valido, true);
       assert.equal(r.datos.estado, estado);
     }
   });
 
-  test("rechaza estado vacío o fuera de la lista", () => {
+  test("rechaza estado vacío, en_proceso o fuera de la lista", () => {
     const validador = new EstadoIncidenciaValidador();
     assert.equal(validador.validar({ estado: "" }).valido, false);
+    assert.equal(validador.validar({ estado: "en_proceso" }).valido, false);
     assert.equal(validador.validar({ estado: "resuelta" }).valido, false);
   });
 });

@@ -3,7 +3,7 @@
 import { Validador } from "./Validador.js";
 
 export class EstadoIncidenciaValidador extends Validador {
-  static ESTADOS_POR_DEFECTO = ["pendiente", "en_proceso", "atendida"];
+  static ESTADOS_POR_DEFECTO = ["pendiente", "atendida"];
   #estados;
 
   constructor({ estados = EstadoIncidenciaValidador.ESTADOS_POR_DEFECTO } = {}) {
@@ -13,7 +13,7 @@ export class EstadoIncidenciaValidador extends Validador {
 
   revisar({ estado }, anotar) {
     const limpio = String(estado ?? "").trim();
-    if (!this.#estados.includes(limpio)) anotar("estado", "un estado válido (Pendiente, En proceso o Atendida)");
+    if (!this.#estados.includes(limpio)) anotar("estado", "un estado válido (Pendiente o Atendida)");
     return { estado: limpio };
   }
 

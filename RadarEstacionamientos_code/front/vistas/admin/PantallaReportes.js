@@ -10,15 +10,16 @@ import estilos from "@/estilos/formularios.module.css";
 
 const DIAS = ["todos", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
-function GraficoBarras({ titulo, datos, campoEtiqueta, color = "#0b6e4f" }) {
+function GraficoBarras({ titulo, datos, campoEtiqueta, color = "#2e9e5b" }) {
   const ancho = 580;
-  const alto = 180;
-  const margenIzq = 30;
+  const alto = 196;
+  const margenIzq = 34;
+  const margenSup = 22;
   const margenInf = 34;
   const areaAncho = ancho - margenIzq - 12;
-  const areaAlto = alto - margenInf - 16;
+  const areaAlto = alto - margenInf - margenSup;
   const paso = datos.length ? areaAncho / datos.length : areaAncho;
-  const barraAncho = Math.max(12, Math.min(42, paso * 0.62));
+  const barraAncho = Math.max(12, Math.min(44, paso * 0.6));
 
   return (
     <section className={estilos.tarjeta}>
@@ -31,21 +32,29 @@ function GraficoBarras({ titulo, datos, campoEtiqueta, color = "#0b6e4f" }) {
         aria-label={titulo}
         style={{ width: "100%", height: "auto", display: "block" }}
       >
-        <line x1={margenIzq} y1={16} x2={margenIzq} y2={16 + areaAlto} stroke="#d1d1d6" strokeWidth="1" />
-        <line x1={margenIzq} y1={16 + areaAlto} x2={ancho - 12} y2={16 + areaAlto} stroke="#d1d1d6" strokeWidth="1" />
+        <line x1={margenIzq} y1={margenSup} x2={ancho - 12} y2={margenSup} stroke="var(--separador)" strokeDasharray="3 4" strokeWidth="1" />
+        <line x1={margenIzq} y1={margenSup + areaAlto / 2} x2={ancho - 12} y2={margenSup + areaAlto / 2} stroke="var(--separador)" strokeDasharray="3 4" strokeWidth="1" />
+        <text x={margenIzq - 6} y={margenSup + 4} textAnchor="end" fontSize="9" fill="var(--tinta-2)">
+          100%
+        </text>
+        <text x={margenIzq - 6} y={margenSup + areaAlto / 2 + 3} textAnchor="end" fontSize="9" fill="var(--tinta-2)">
+          50%
+        </text>
+        <line x1={margenIzq} y1={margenSup} x2={margenIzq} y2={margenSup + areaAlto} stroke="var(--separador)" strokeWidth="1" />
+        <line x1={margenIzq} y1={margenSup + areaAlto} x2={ancho - 12} y2={margenSup + areaAlto} stroke="var(--separador)" strokeWidth="1" />
         {datos.map((d, i) => {
           const pct = Math.max(0, Math.min(100, d.ocupacionPromedio ?? 0));
           const h = (pct / 100) * areaAlto;
           const x = margenIzq + i * paso + (paso - barraAncho) / 2;
-          const y = 16 + areaAlto - h;
+          const y = margenSup + areaAlto - h;
           const etiqueta = String(d[campoEtiqueta] ?? "");
           return (
             <g key={etiqueta}>
-              <rect x={x} y={y} width={barraAncho} height={Math.max(2, h)} rx="4" fill={color} opacity={0.9} />
-              <text x={x + barraAncho / 2} y={Math.max(11, y - 4)} textAnchor="middle" fontSize="9" fill="#3a3a3c">
+              <rect x={x} y={y} width={barraAncho} height={Math.max(2, h)} rx="4" fill={color} />
+              <text x={x + barraAncho / 2} y={Math.max(12, y - 5)} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--tinta)">
                 {pct}%
               </text>
-              <text x={x + barraAncho / 2} y={alto - 10} textAnchor="middle" fontSize="9" fill="#636366">
+              <text x={x + barraAncho / 2} y={alto - 10} textAnchor="middle" fontSize="9.5" fill="var(--tinta-2)">
                 {etiqueta.length > 6 ? etiqueta.slice(0, 3) : etiqueta}
               </text>
             </g>
@@ -118,10 +127,10 @@ export default function PantallaReportes() {
         </div>
 
         <div className={estilos.campos}>
-          <a href={urlCsv} download className={estilos.boton} style={{ textAlign: "center", textDecoration: "none" }}>
+          <a href={urlCsv} download className={estilos.boton} style={{ minHeight: 44 }}>
             Descargar CSV
           </a>
-          <a href={urlPdf} download className={estilos.botonSecundario} style={{ textAlign: "center", textDecoration: "none" }}>
+          <a href={urlPdf} download className={estilos.botonSecundario}>
             Descargar PDF
           </a>
         </div>
@@ -156,10 +165,13 @@ export default function PantallaReportes() {
                 </div>
               </div>
             </div>
+            <p className={estilos.ayuda}>
+              Curva estimada con base en la ocupación actual y ajustada con las entradas y salidas registradas en vivo.
+            </p>
           </section>
 
           <GraficoBarras titulo="Ocupación estimada por hora (07:00 – 20:00)" datos={reporte.porHora} campoEtiqueta="hora" />
-          <GraficoBarras titulo="Ocupación estimada por día" datos={reporte.porDia} campoEtiqueta="dia" color="#1c64f2" />
+          <GraficoBarras titulo="Ocupación estimada por día" datos={reporte.porDia} campoEtiqueta="dia" color="#2f7cf6" />
 
           <ul className={estilos.lista}>
             {reporte.porEstacionamiento.map((e) => (

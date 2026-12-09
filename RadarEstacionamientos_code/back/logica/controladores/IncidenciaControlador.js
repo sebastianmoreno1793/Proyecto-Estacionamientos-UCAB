@@ -5,10 +5,10 @@
 // Controlador · Incidencias.
 //   GET    /api/incidencias[?estado=...&estacionamientoId=...]
 //   POST   /api/incidencias       { "estacionamientoId": "est-playa", "tipo": "conos_atravesados" }
-//   PATCH  /api/incidencias/:id   { "estado": "en_proceso" }                 (administrador)
+//   PATCH  /api/incidencias/:id   { "estado": "atendida" }                   (administrador)
 //   DELETE /api/incidencias/:id                                              (administrador)
 //   tipos: bateria_descargada · conos_atravesados · vehiculo_mal_estacionado
-//   estados: pendiente · en_proceso · atendida
+//   estados: pendiente · atendida
 import { Controlador } from "./Controlador.js";
 import { IncidenciaDTO } from "../dto/IncidenciaDTO.js";
 

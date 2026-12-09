@@ -17,6 +17,30 @@ const DIAS_CANONICOS = new Map([
   ["sabado", "Sábado"],
 ]);
 const HORAS_CAMPUS = Array.from({ length: 14 }, (_, indice) => `${String(indice + 7).padStart(2, "0")}:00`);
+const PERFIL_HORA = {
+  "07:00": 0.45,
+  "08:00": 0.72,
+  "09:00": 0.90,
+  "10:00": 1.00,
+  "11:00": 0.95,
+  "12:00": 0.85,
+  "13:00": 0.82,
+  "14:00": 0.96,
+  "15:00": 0.88,
+  "16:00": 0.76,
+  "17:00": 0.62,
+  "18:00": 0.48,
+  "19:00": 0.32,
+  "20:00": 0.18,
+};
+const PERFIL_DIA = {
+  Lunes: 0.92,
+  Martes: 1.00,
+  "Miércoles": 0.96,
+  Jueves: 0.94,
+  Viernes: 0.78,
+  "Sábado": 0.35,
+};
 
 function normalizarDiaFiltro(valor) {
   const limpio = String(valor ?? "todos").trim();
@@ -150,10 +174,10 @@ export class ReporteAfluenciaServicio {
       const enHora = movimientos.filter((item) => item.hora === hora);
       const entradas = enHora.filter((item) => item.m.tipo === Movimiento.ENTRADA).length;
       const salidas = enHora.filter((item) => item.m.tipo === Movimiento.SALIDA).length;
+      const baseHora = Math.round(porcentajeBase * (PERFIL_HORA[hora] ?? 1));
+      const delta = capacidadTotal > 0 ? Math.round(((entradas - salidas) / capacidadTotal) * 100) : 0;
       const ocupacionPromedio =
-        capacidadTotal > 0
-          ? Math.min(100, Math.max(0, Math.round(((ocupadosActuales + entradas - salidas) / capacidadTotal) * 100)))
-          : 0;
+        capacidadTotal > 0 ? Math.min(100, Math.max(0, baseHora + delta)) : 0;
       return { hora, entradas, salidas, movimientos: entradas + salidas, ocupacionPromedio };
     });
 
@@ -162,10 +186,10 @@ export class ReporteAfluenciaServicio {
       const enDia = movimientos.filter((item) => item.dia === nombreDia);
       const entradas = enDia.filter((item) => item.m.tipo === Movimiento.ENTRADA).length;
       const salidas = enDia.filter((item) => item.m.tipo === Movimiento.SALIDA).length;
+      const baseDia = Math.round(porcentajeBase * (PERFIL_DIA[nombreDia] ?? 1));
+      const delta = capacidadTotal > 0 ? Math.round(((entradas - salidas) / capacidadTotal) * 100) : 0;
       const ocupacionPromedio =
-        capacidadTotal > 0
-          ? Math.min(100, Math.max(0, Math.round(((ocupadosActuales + entradas - salidas) / capacidadTotal) * 100)))
-          : 0;
+        capacidadTotal > 0 ? Math.min(100, Math.max(0, baseDia + delta)) : 0;
       return { dia: nombreDia, entradas, salidas, movimientos: entradas + salidas, ocupacionPromedio };
     });
 

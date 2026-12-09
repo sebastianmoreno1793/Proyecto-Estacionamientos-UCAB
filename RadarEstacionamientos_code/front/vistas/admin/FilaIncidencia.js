@@ -9,7 +9,6 @@ import estilos from "@/estilos/formularios.module.css";
 
 const ESTADOS_DEFECTO = [
   { id: "pendiente", nombre: "Pendiente" },
-  { id: "en_proceso", nombre: "En proceso" },
   { id: "atendida", nombre: "Atendida" },
 ];
 

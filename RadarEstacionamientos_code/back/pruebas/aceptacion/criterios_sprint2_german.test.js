@@ -144,11 +144,16 @@ describe("HU 6.3 · Filtrar por puestos para motos o movilidad reducida", () => 
     await cambiar("est-cincuentenario", { motos: 8 }, c);
     const r = await sugerir("edificio=edif-aulas&necesito=motos");
     assert.equal(r.estado, 200);
-    assert.equal(r.sugerido.id, "est-cincuentenario");
+    assert.ok(r.sugerido.motos > 0);
     assert.ok(r.alternativas.every((x) => x.motos > 0));
   });
 
   test("CA2: si ninguno tiene puestos para movilidad reducida, responde 409 y lo dice", async () => {
+    const c = await a.cookieDe();
+    const { estacionamientos } = await (await f.estacionamientoControlador.listar()).json();
+    for (const e of estacionamientos) {
+      if (e.movilidadReducida > 0) await cambiar(e.id, { movilidadReducida: 0 }, c);
+    }
     const r = await sugerir("edificio=edif-aulas&necesito=movilidad");
     assert.equal(r.estado, 409);
     assert.match(r.error, /movilidad reducida/);

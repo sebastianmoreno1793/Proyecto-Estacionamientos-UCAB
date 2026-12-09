@@ -16,7 +16,7 @@ describe("GET, PATCH y DELETE /api/incidencias (HU 9.2, 9.3 y 9.4)", () => {
 
     // Sin sesión -> 401
     const sinSesionPatch = await h.fabrica.incidenciaControlador.actualizarEstado(
-      h.peticion(`/api/incidencias/${id}`, "PATCH", { estado: "en_proceso" }),
+      h.peticion(`/api/incidencias/${id}`, "PATCH", { estado: "atendida" }),
       h.conId(id),
     );
     assert.equal(sinSesionPatch.status, 401);
@@ -29,7 +29,7 @@ describe("GET, PATCH y DELETE /api/incidencias (HU 9.2, 9.3 y 9.4)", () => {
 
     // Con estudiante -> 403
     const estPatch = await h.fabrica.incidenciaControlador.actualizarEstado(
-      h.peticion(`/api/incidencias/${id}`, "PATCH", { estado: "en_proceso" }, estCookie),
+      h.peticion(`/api/incidencias/${id}`, "PATCH", { estado: "atendida" }, estCookie),
       h.conId(id),
     );
     assert.equal(estPatch.status, 403);
@@ -70,24 +70,24 @@ describe("GET, PATCH y DELETE /api/incidencias (HU 9.2, 9.3 y 9.4)", () => {
 
     // PATCH válido -> 200
     const patchOk = await h.fabrica.incidenciaControlador.actualizarEstado(
-      h.peticion(`/api/incidencias/${id1}`, "PATCH", { estado: "en_proceso" }, admin),
+      h.peticion(`/api/incidencias/${id1}`, "PATCH", { estado: "atendida" }, admin),
       h.conId(id1),
     );
     assert.equal(patchOk.status, 200);
     const cuerpoPatch = await patchOk.json();
-    assert.equal(cuerpoPatch.incidencia.estado, "en_proceso");
-    assert.equal(cuerpoPatch.incidencia.nombreEstado, "En proceso");
+    assert.equal(cuerpoPatch.incidencia.estado, "atendida");
+    assert.equal(cuerpoPatch.incidencia.nombreEstado, "Atendida");
     assert.equal(cuerpoPatch.incidencia.reportadaPor, undefined);
 
-    // GET con filtro ?estado=en_proceso (estudiante también puede consultar)
+    // GET con filtro ?estado=atendida (estudiante también puede consultar)
     const getFiltrado = await h.fabrica.incidenciaControlador.listar(
-      h.peticion("/api/incidencias?estado=en_proceso", "GET", undefined, estudiante),
+      h.peticion("/api/incidencias?estado=atendida", "GET", undefined, estudiante),
     );
     assert.equal(getFiltrado.status, 200);
     const datosFiltrados = await getFiltrado.json();
     assert.equal(datosFiltrados.incidencias.length, 1);
     assert.equal(datosFiltrados.incidencias[0].id, id1);
-    assert.equal(datosFiltrados.estados.length, 3);
+    assert.equal(datosFiltrados.estados.length, 2);
 
     // DELETE válido -> 200 y desaparece de la lista
     const delOk = await h.fabrica.incidenciaControlador.eliminar(

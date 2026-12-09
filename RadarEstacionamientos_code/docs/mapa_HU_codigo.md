@@ -849,7 +849,7 @@ Los componentes de React son la vista; la lógica del front está en controlador
 |---|---|---|
 | Ruta (API) | [route.js](../front/app/api/incidencias/[id]/route.js) | PATCH /api/incidencias/:id |
 | Front · vista | [PantallaIncidencias.js](../front/vistas/admin/PantallaIncidencias.js) | Pantalla Administrar › Incidencias |
-| Front · vista | [FilaIncidencia.js](../front/vistas/admin/FilaIncidencia.js) | Selector de estado (Pendiente / En proceso / Atendida) y botón «Guardar» |
+| Front · vista | [FilaIncidencia.js](../front/vistas/admin/FilaIncidencia.js) | Selector de estado (Pendiente / Atendida) y botón «Guardar» |
 | Front · vista | [MenuAdmin.js](../front/vistas/comunes/MenuAdmin.js) | Chip «Incidencias» en el menú de administración |
 | Front · controlador | [IncidenciaControlador.js](../front/controladores/IncidenciaControlador.js) | Valida el estado en front y llama al servicio |
 | Front · validador | [EstadoIncidenciaValidador.js](../front/validadores/EstadoIncidenciaValidador.js) | Verifica que el estado esté dentro del ciclo permitido |
@@ -860,7 +860,7 @@ Los componentes de React son la vista; la lógica del front está en controlador
 | Back · DTO | [IncidenciaDTO.js](../back/logica/dto/IncidenciaDTO.js) | `cambioDeEstado()`, `nombreEstado` y `actualizadaEn` (sin `reportadaPor`) |
 | Pruebas | [IncidenciaSprint2.test.js](../back/pruebas/unidad/IncidenciaSprint2.test.js) · [incidencias.test.js](../back/pruebas/integracion/incidencias.test.js) · [criterios_sprint2_sebastian.test.js](../back/pruebas/aceptacion/criterios_sprint2_sebastian.test.js) | Pruebas de unidad, integración y aceptación |
 
-**Qué hace.** Desde Administrar › Incidencias (`/admin/incidencias`), vigilancia/administración cambia el estado de una incidencia entre «Pendiente», «En proceso» y «Atendida». Se registra `actualizadaEn`, se emite el evento en vivo y nunca se expone el correo de quien la reportó.
+**Qué hace.** Desde Administrar › Incidencias (`/admin/incidencias`), vigilancia/administración cambia el estado de una incidencia entre «Pendiente» y «Atendida». Se registra `actualizadaEn`, se emite el evento en vivo y nunca se expone el correo de quien la reportó.
 
 ---
 

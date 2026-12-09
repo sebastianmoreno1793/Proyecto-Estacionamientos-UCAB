@@ -28,7 +28,7 @@ function crearServicio() {
 }
 
 describe("Incidencia · estados y transiciones (HU 9.2)", () => {
-  test("cambia de pendiente a en_proceso y atendida registrando actualizadaEn", () => {
+  test("cambia de pendiente a atendida registrando actualizadaEn", () => {
     const inc = new Incidencia({
       estacionamientoId: "est-playa",
       tipo: "conos_atravesados",
@@ -39,23 +39,20 @@ describe("Incidencia · estados y transiciones (HU 9.2)", () => {
     assert.equal(inc.nombreDelEstado(), "Pendiente");
     assert.equal(inc.actualizadaEn, null);
 
-    inc.cambiarEstado("en_proceso", new Date("2026-12-09T10:15:00.000Z"));
-    assert.equal(inc.estado, Incidencia.EN_PROCESO);
-    assert.equal(inc.nombreDelEstado(), "En proceso");
-    assert.equal(inc.actualizadaEn, "2026-12-09T10:15:00.000Z");
-
     inc.cambiarEstado("atendida", new Date("2026-12-09T10:30:00.000Z"));
     assert.equal(inc.estado, Incidencia.ATENDIDA);
     assert.equal(inc.nombreDelEstado(), "Atendida");
+    assert.equal(inc.actualizadaEn, "2026-12-09T10:30:00.000Z");
   });
 
-  test("rechaza un estado desconocido con motivo «estado»", () => {
+  test("rechaza un estado desconocido o eliminado con motivo «estado»", () => {
     const inc = new Incidencia({
       estacionamientoId: "est-playa",
       tipo: "conos_atravesados",
       reportadaEn: "2026-12-09T10:00:00.000Z",
       reportadaPor: "ana@est.ucab.edu.ve",
     });
+    assert.throws(() => inc.cambiarEstado("en_proceso"), { motivo: "estado" });
     assert.throws(() => inc.cambiarEstado("archivada"), { motivo: "estado" });
   });
 });
@@ -89,9 +86,9 @@ describe("IncidenciaServicio · listar, actualizarEstado y eliminar (HU 9.2, 9.3
     const { servicio, emitidos } = crearServicio();
     const creada = await servicio.reportar({ estacionamientoId: "est-playa", tipo: "vehiculo_mal_estacionado" }, { correo: "u@est.ucab.edu.ve" });
 
-    const actualizada = await servicio.actualizarEstado(creada.id, "en_proceso", new Date("2026-12-09T11:00:00Z"));
-    assert.equal(actualizada.estado, "en_proceso");
-    assert.equal(actualizada.nombreEstado, "En proceso");
+    const actualizada = await servicio.actualizarEstado(creada.id, "atendida", new Date("2026-12-09T11:00:00Z"));
+    assert.equal(actualizada.estado, "atendida");
+    assert.equal(actualizada.nombreEstado, "Atendida");
     assert.equal(actualizada.actualizadaEn, "2026-12-09T11:00:00.000Z");
     assert.equal(emitidos.at(-1).tipo, "INCIDENCIA_ACTUALIZADA");
 

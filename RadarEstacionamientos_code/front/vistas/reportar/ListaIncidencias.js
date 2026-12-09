@@ -22,7 +22,6 @@ export default function ListaIncidencias({ recarga = 0 }) {
   const incidencias = datos?.incidencias ?? [];
   const estados = datos?.estados ?? [
     { id: "pendiente", nombre: "Pendiente" },
-    { id: "en_proceso", nombre: "En proceso" },
     { id: "atendida", nombre: "Atendida" },
   ];
 

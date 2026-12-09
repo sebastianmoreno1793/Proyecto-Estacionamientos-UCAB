@@ -156,6 +156,10 @@
   background: var(--azul-boton);
   color: #fff;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
   transition: transform 140ms ease, background-color 140ms ease;
 }
 

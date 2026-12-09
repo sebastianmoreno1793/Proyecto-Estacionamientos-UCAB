@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { Ayuda } from "../integracion/ayuda.js";
 
 describe("HU 9.2 · Actualizar el estado de una incidencia (vigilancia)", () => {
-  test("CA1: vigilancia/administración cambia el estado a En proceso y Atendida con hora de actualización", async () => {
+  test("CA1: vigilancia/administración cambia el estado a Atendida con hora de actualización", async () => {
     const h = new Ayuda();
     const admin = await h.cookieDe();
     const estudiante = await h.cookieDe("estudiante.prueba@est.ucab.edu.ve", "123456789");
@@ -16,21 +16,14 @@ describe("HU 9.2 · Actualizar el estado de una incidencia (vigilancia)", () => 
     );
     const { id } = (await creada.json()).incidencia;
 
-    const r1 = await h.fabrica.incidenciaControlador.actualizarEstado(
-      h.peticion(`/api/incidencias/${id}`, "PATCH", { estado: "en_proceso" }, admin),
-      h.conId(id),
-    );
-    assert.equal(r1.status, 200);
-    const d1 = await r1.json();
-    assert.equal(d1.incidencia.estado, "en_proceso");
-    assert.ok(d1.incidencia.actualizadaEn);
-
-    const r2 = await h.fabrica.incidenciaControlador.actualizarEstado(
+    const r = await h.fabrica.incidenciaControlador.actualizarEstado(
       h.peticion(`/api/incidencias/${id}`, "PATCH", { estado: "atendida" }, admin),
       h.conId(id),
     );
-    assert.equal(r2.status, 200);
-    assert.equal((await r2.json()).incidencia.estado, "atendida");
+    assert.equal(r.status, 200);
+    const d = await r.json();
+    assert.equal(d.incidencia.estado, "atendida");
+    assert.ok(d.incidencia.actualizadaEn);
   });
 
   test("CA2: un estudiante o profesor no puede cambiar el estado (403) y un estado inválido se rechaza (400)", async () => {
@@ -50,7 +43,7 @@ describe("HU 9.2 · Actualizar el estado de una incidencia (vigilancia)", () => 
     assert.equal(denegado.status, 403);
 
     const invalido = await h.fabrica.incidenciaControlador.actualizarEstado(
-      h.peticion(`/api/incidencias/${id}`, "PATCH", { estado: "cancelada" }, admin),
+      h.peticion(`/api/incidencias/${id}`, "PATCH", { estado: "en_proceso" }, admin),
       h.conId(id),
     );
     assert.equal(invalido.status, 400);
