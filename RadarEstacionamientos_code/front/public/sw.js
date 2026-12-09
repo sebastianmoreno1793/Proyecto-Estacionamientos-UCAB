@@ -11,7 +11,7 @@
 //
 // Al cambiar este archivo, sube VERSION para que los teléfonos reciban la versión nueva.
 
-const VERSION = "radar-v7";
+const VERSION = "radar-v8";
 const CACHE_SHELL = `${VERSION}-shell`;
 const CACHE_ESTATICOS = `${VERSION}-estaticos`;
 // Páginas con datos personales (placas, correos, incidencias): nunca se guardan en el teléfono,
@@ -36,6 +36,39 @@ self.addEventListener("activate", (evento) => {
 
 self.addEventListener("message", (evento) => {
   if (evento.data?.tipo === "ACTUALIZAR") self.skipWaiting();
+});
+
+self.addEventListener("notificationclick", (evento) => {
+  evento.notification.close();
+  evento.waitUntil(
+    (async () => {
+      const origen = self.location.origin;
+      let destino = new URL("/mapa", origen);
+      try {
+        const propuesto = new URL(evento.notification.data?.url ?? "/mapa", origen);
+        if (propuesto.origin === origen && propuesto.pathname === "/mapa") {
+          destino = propuesto;
+        }
+      } catch {
+        console.error("La notificación contiene una URL de destino inválida.");
+      }
+
+      const ventanas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const ventana = ventanas.find((cliente) => new URL(cliente.url).origin === origen);
+      if (ventana) {
+        try {
+          const navegada = await ventana.navigate(destino.href);
+          if (navegada) {
+            await navegada.focus();
+            return;
+          }
+        } catch (error) {
+          console.error("No se pudo navegar la pestaña existente al mapa:", error);
+        }
+      }
+      await self.clients.openWindow(destino.href);
+    })(),
+  );
 });
 
 self.addEventListener("fetch", (evento) => {

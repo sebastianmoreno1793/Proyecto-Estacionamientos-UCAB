@@ -9,4 +9,8 @@ export class SugerenciaServicio extends ClienteHttp {
     const extra = necesidad ? `&necesito=${encodeURIComponent(necesidad)}` : "";
     return this.get(`/api/sugerencia?edificio=${encodeURIComponent(edificioId)}${extra}`);
   }
+
+  sugerirPorHorario() {
+    return this.get("/api/sugerencia/horario");
+  }
 }

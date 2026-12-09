@@ -4,6 +4,7 @@
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Rejilla de Inicio con libres y estado de cada estacionamiento
 // @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Los «sin datos» no suman al total y dicen «Sin datos»
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel — Botones de edificios y «Más cerca» en Inicio
+// @HU-7.1 Recomendar por horario · Muestra el estacionamiento apropiado para la próxima clase del usuario
 
 // Pantalla de Inicio (D-007 v2). Junta tres HU en una sola vista, sin textos de relleno:
 //  - HU 7.2: el usuario toca el edificio al que va (chips) y aparece la tarjeta oscura con el
@@ -23,6 +24,8 @@ import { SugerenciaControlador } from "@/controladores/SugerenciaControlador";
 import { ColoresSemaforo } from "@/vistas/comunes/ColoresSemaforo";
 import { Formato } from "@/vistas/comunes/Formato";
 import { Icono } from "@/vistas/comunes/Iconos";
+import estilos from "@/estilos/formularios.module.css";
+import RecomendacionHorario from "@/vistas/inicio/RecomendacionHorario";
 
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel
@@ -115,23 +118,36 @@ export default function Inicio() {
       {/* Teléfono: todo en una columna. Computador: sugerencia y total a la izquierda, la rejilla a la derecha. */}
       <div className="inicio-cuerpo">
         <div className="inicio-lado">
+          <RecomendacionHorario />
           <div aria-live="polite">
             {sugerencia?.sugerido && (
-              <Link
-                href={`/mapa?estacionamiento=${encodeURIComponent(sugerencia.sugerido.id)}`}
-                className="tarjeta-grande tarjeta-noche"
-              >
-                <span className="suave">Más cerca</span>
-                <span className="titulo-tarjeta">{sugerencia.sugerido.nombre}</span>
-                <span className="fila">
-                  <span>
-                    <span className="punto" style={{ background: ColoresSemaforo.HAY_PUESTO.relleno }} aria-hidden="true" />
-                    {Formato.libres(sugerencia.sugerido.libres)}
+              <>
+                <Link
+                  href={`/mapa?estacionamiento=${encodeURIComponent(sugerencia.sugerido.id)}`}
+                  className="tarjeta-grande tarjeta-noche"
+                >
+                  <span className="suave">Más cerca</span>
+                  <span className="titulo-tarjeta">{sugerencia.sugerido.nombre}</span>
+                  {sugerencia.sugerido.soloProfesores && (
+                    <span className={`${estilos.etiqueta} ${estilos.etiquetaDocente}`}>
+                      Estacionamiento exclusivo para docentes
+                    </span>
+                  )}
+                  <span className="fila">
+                    <span>
+                      <span className="punto" style={{ background: ColoresSemaforo.HAY_PUESTO.relleno }} aria-hidden="true" />
+                      {Formato.libres(sugerencia.sugerido.libres)}
+                    </span>
+                    {/* @HU-6.2 Ver cuánto se camina hasta el edificio · German */}
+                    <span className="suave">{Formato.caminando(sugerencia.sugerido.caminando) || Formato.distancia(sugerencia.sugerido.distancia)}</span>
                   </span>
-                  {/* @HU-6.2 Ver cuánto se camina hasta el edificio · German */}
-                  <span className="suave">{Formato.caminando(sugerencia.sugerido.caminando) || Formato.distancia(sugerencia.sugerido.distancia)}</span>
-                </span>
-              </Link>
+                </Link>
+                {sugerencia.fallbackDocente && (
+                  <p className={estilos.avisoFallback} role="status">
+                    No hay puestos docentes disponibles; te recomendamos este estacionamiento general cercano.
+                  </p>
+                )}
+              </>
             )}
             {sugerencia?.error && <p className="mensaje-error">{sugerencia.error}</p>}
             {/* La pantalla /sugerencia muestra además las alternativas (HU 7.2). */}

@@ -11,7 +11,7 @@ al servicio y devuelven qué interfaz mostrar (`{ interfaz: "MensajeIncidenciaCr
 | `EstacionamientoControlador` | HU 4.2, 5.4 | Mapa e Inicio en vivo; capacidad y estado (`CapacidadValidador`) |
 | `EdificioControlador` | HU 6.1 | Agregar, modificar y quitar edificios (`EdificioValidador`) |
 | `VehiculoControlador` | HU 2.1 | Mis vehículos (`VehiculoValidador`) |
-| `SugerenciaControlador` | HU 7.2 | Pide la sugerencia y recuerda el último edificio |
+| `SugerenciaControlador` | HU 7.1, 7.2 | Pide sugerencia por horario o edificio y recuerda el último edificio |
 | `GaritaControlador` | HU 3.1, 3.2, 4.1 | Actividad de la garita y estado de los sensores |
 | `NotificacionControlador` | HU 8.1 | Permiso del navegador, preferencia y notificación de prueba (antes `GestorNotificaciones`) |
 | `NavegacionControlador` | HU 1.1 | Precondición de las pantallas: sin sesión → `/entrar`; `/admin` solo administrador |

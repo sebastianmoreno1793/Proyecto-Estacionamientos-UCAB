@@ -1,0 +1,8 @@
+.estado {
+  margin: 12px 16px;
+  padding: 10px 12px;
+  border-radius: var(--radio-celda);
+  color: var(--tinta-2);
+  background: var(--superficie);
+  font-size: 0.875rem;
+}

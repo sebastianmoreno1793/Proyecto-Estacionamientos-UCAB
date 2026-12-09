@@ -191,6 +191,19 @@ form.tarjeta > .boton {
   white-space: nowrap;
 }
 
+.etiquetaDocente {
+  align-self: flex-start;
+  background: var(--relleno);
+  color: var(--azul);
+  font-weight: 600;
+}
+
+.avisoFallback {
+  color: var(--tinta-2);
+  font-size: 15px;
+  line-height: 20px;
+}
+
 .inactivo {
   opacity: 0.7;
 }
