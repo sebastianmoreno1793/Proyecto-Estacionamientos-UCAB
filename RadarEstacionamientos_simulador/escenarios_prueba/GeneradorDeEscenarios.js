@@ -1,3 +1,4 @@
+// @HU-3.3 Probar escenarios: hora pico, lleno y vaciado · Aaron — Decide qué avisos manda cada escenario
 // GeneradorDeEscenarios · Escenarios de prueba del simulador (HU 3.3): decide QUÉ avisos enviar.
 // El simulador después los manda por la API de la app base, uno por uno, como lo harían los
 // sensores. Nunca se fija la ocupación "a mano": la app base la calcula con cada aviso.

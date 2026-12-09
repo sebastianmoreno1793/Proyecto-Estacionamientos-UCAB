@@ -370,6 +370,10 @@ a {
   border-radius: 4px;
 }
 
+.muestra-sin-datos {
+  border-style: dashed;
+}
+
 .muestra-profesores {
   border-style: dashed;
   border-color: var(--tinta-2);
@@ -546,6 +550,30 @@ a {
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 1px 4px rgba(15, 27, 45, 0.2);
+}
+
+/* HU 4.4: estacionamiento abierto cuyo sensor no avisa (o falla). Ni verde ni rojo: gris con borde
+   punteado, para que no se confunda con «Cerrado» (borde continuo) ni se tome la cifra como cierta. */
+.zona-estacionamiento.sin-datos {
+  fill-opacity: 0.35;
+  stroke-dasharray: 4 6;
+}
+
+.tarjeta-sin-datos {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--tinta-2);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.tarjeta-datos.datos-dudosos dd {
+  opacity: 0.55;
+}
+
+.panel-sin-datos {
+  font-weight: 400;
 }
 
 /* Sin conexión, las cifras pueden ser viejas: el semáforo se apaga para no engañar. */

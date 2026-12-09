@@ -1,4 +1,5 @@
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Entrega cada estacionamiento con sus libres y su semáforo
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Marca los que no tienen datos confiables y avisa al instante cuando cambian
 // @HU-5.1 Consultar los estacionamientos en el mapa del campus · German — Con la forma para dibujarlos
 // @HU-5.4 Modificar la capacidad y el estado de un estacionamiento · Sebastian — Cambia la capacidad y abre o cierra
 // @HU-5.2 Ver los colores en vivo · German — Cada cambio sale por el canal en vivo con su semáforo, para que el mapa cambie de color al instante
@@ -20,18 +21,40 @@ export class EstacionamientoServicio {
   #movimientos;
   #incidencias;
   #eventos;
+  #vigia;
 
-  constructor({ estacionamientoRepositorio, movimientoRepositorio, incidenciaRepositorio, eventos }) {
+  // vigiaDeDatos (HU 4.4) es opcional: sin él, ningún estacionamiento se marca «sin datos».
+  constructor({ estacionamientoRepositorio, movimientoRepositorio, incidenciaRepositorio, eventos, vigiaDeDatos = null }) {
     this.#repositorio = estacionamientoRepositorio;
     this.#movimientos = movimientoRepositorio;
     this.#incidencias = incidenciaRepositorio;
     this.#eventos = eventos;
+    this.#vigia = vigiaDeDatos;
+  }
+
+  // El DTO de un estacionamiento con su «sin datos» (HU 4.4) ya calculado.
+  aDTO(estacionamiento, { conForma = false, ahora = new Date() } = {}) {
+    const sinDatos = this.#vigia ? this.#vigia.sinDatosDe(estacionamiento, ahora) : null;
+    return EstacionamientoDTO.desdeModelo(estacionamiento, { conForma, sinDatos });
   }
 
   // @HU-4.2 Consultar el semáforo de ocupación · Aaron
   // @HU-5.1 Consultar los estacionamientos en el mapa del campus · German
-  async listar() {
-    return (await this.#repositorio.listar()).map((e) => EstacionamientoDTO.desdeModelo(e, { conForma: true }));
+  // @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — cada uno sale con su campo sinDatos
+  async listar(ahora = new Date()) {
+    return (await this.#repositorio.listar()).map((e) => this.aDTO(e, { conForma: true, ahora }));
+  }
+
+  // @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron
+  // Revisa si algún estacionamiento entró o salió de «sin datos» y lo avisa por el canal en vivo
+  // (clase ESTACIONAMIENTO), así el mapa cambia sin recargar. La Fábrica lo corre cada minuto.
+  // Devuelve los DTO que cambiaron.
+  async revisarDatosDeSensores(ahora = new Date()) {
+    if (!this.#vigia) return [];
+    const cambiaron = this.#vigia.cambiosDesdeLaUltimaRevision(await this.#repositorio.listar(), ahora);
+    const dtos = cambiaron.map((e) => this.aDTO(e, { ahora }));
+    for (const estacionamiento of dtos) this.#eventos.emitir("ESTACIONAMIENTO", { estacionamiento });
+    return dtos;
   }
 
   // @HU-5.4 Modificar la capacidad y el estado de un estacionamiento · Sebastian
@@ -47,7 +70,7 @@ export class EstacionamientoServicio {
     await this.#repositorio.guardar(estacionamiento);
 
     // @HU-5.2 Ver los colores en vivo · German — el DTO lleva el semáforo nuevo: el mapa cambia de color al instante
-    const dto = EstacionamientoDTO.desdeModelo(estacionamiento);
+    const dto = this.aDTO(estacionamiento);
     this.#eventos.emitir("ESTACIONAMIENTO", { estacionamiento: dto });
     return dto;
   }

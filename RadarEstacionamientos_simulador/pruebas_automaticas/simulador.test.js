@@ -65,3 +65,26 @@ test("«Llenar el campus» manda una entrada por puesto libre de los abiertos", 
   assert.ok(api.llamadas.every((l) => l.estacionamientoId === "a" && l.tipo === "ENTRADA"));
   assert.equal(simulador.instantanea().tarea, null);
 });
+
+test("HU 3.3 · al terminar «Llenar el campus» pide el estado a la app y anota si quedó como debía", async () => {
+  let lleno = false;
+  const api = {
+    ...appFalsa(),
+    estacionamientos: async () => ({
+      ok: true,
+      estado: 200,
+      datos: { estacionamientos: lleno ? [{ ...CAMPUS[0], ocupados: 10, libres: 0 }, CAMPUS[1]] : CAMPUS },
+    }),
+    aviso: async () => {
+      lleno = true;
+      return { ok: true, estado: 201, datos: {} };
+    },
+  };
+  const simulador = nuevo(api);
+  await simulador.cargarEstado();
+  await simulador.acciones.llenar();
+  const { verificacion, registro } = simulador.instantanea();
+  assert.equal(verificacion.ok, true);
+  assert.equal(verificacion.nombre, "Llenar el campus");
+  assert.ok(registro.some((r) => r.texto.includes("✅")));
+});

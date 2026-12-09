@@ -2,6 +2,7 @@
 // @PANTALLA Inicio › Contenido: botones de edificios, tarjeta «Más cerca», total de libres y estacionamientos con su semáforo
 // @HU-6.2 Ver cuánto se camina hasta el edificio · German — En la tarjeta de la sugerencia, los minutos caminando
 // @HU-4.2 Consultar el semáforo de ocupación · Aaron — Rejilla de Inicio con libres y estado de cada estacionamiento
+// @HU-4.4 Ver qué estacionamientos no tienen datos · Aaron — Los «sin datos» no suman al total y dicen «Sin datos»
 // @HU-7.2 Sugerir el estacionamiento libre más cercano · Manuel — Botones de edificios y «Más cerca» en Inicio
 
 // Pantalla de Inicio (D-007 v2). Junta tres HU en una sola vista, sin textos de relleno:
@@ -61,7 +62,7 @@ export default function Inicio() {
     };
     // La primera carga la hace alConectar al conectarse el canal en vivo (y cada vez que reconecta).
     // @FETCH Inicio › canal en vivo /api/eventos (EventSource) — se queda escuchando y avisa cuando entra o sale un carro
-    const dejarDeEscuchar = estacionamientoControlador.escucharCambios(cargar, { alConectar: cargar });
+    const dejarDeEscuchar = estacionamientoControlador.escucharCambios(cargar, { alConectar: cargar, alVolver: cargar }); // HU 4.3: también al volver a la pestaña
     // Al salir de la pantalla, deja de actualizar y cierra el canal en vivo. [en-vivo]
     return () => {
       activo = false;
@@ -90,12 +91,9 @@ export default function Inicio() {
     sugerenciaControlador.recordarEdificio(id);
   }
 
-  const abiertos = (estacionamientos ?? []).filter((e) => e.activo);
-  const total = abiertos.reduce((suma, e) => suma + e.libres, 0);
-  const conPuesto = abiertos.filter((e) => e.libres > 0).length;
-  const ordenados = [...(estacionamientos ?? [])].sort(
-    (a, b) => Number(b.activo) - Number(a.activo) || b.libres - a.libres,
-  );
+  // HU 4.4: el total y el anillo solo cuentan los abiertos con datos confiables.
+  const { total, conDatos, conPuesto, sinDatos: cuantosSinDatos } = EstacionamientoControlador.resumen(estacionamientos);
+  const ordenados = EstacionamientoControlador.ordenarPorLibres(estacionamientos ?? []);
 
   return (
     <main className="pantalla">
@@ -153,12 +151,17 @@ export default function Inicio() {
             <div>
               <div className="cifra-xl">{estacionamientos ? total : "—"}</div>
               <div className="suave">{total === 1 ? "puesto libre" : "puestos libres"}</div>
+              {cuantosSinDatos > 0 && (
+                <div className="suave">
+                  {cuantosSinDatos === 1 ? "1 estacionamiento sin datos" : `${cuantosSinDatos} estacionamientos sin datos`}
+                </div>
+              )}
             </div>
             <div
               className="anillo"
-              style={{ "--hay": `${abiertos.length ? Math.round((conPuesto / abiertos.length) * 100) : 0}%` }}
+              style={{ "--hay": `${conDatos ? Math.round((conPuesto / conDatos) * 100) : 0}%` }}
               role="img"
-              aria-label={`${conPuesto} con puesto y ${abiertos.length - conPuesto} sin puesto`}
+              aria-label={`${conPuesto} con puesto y ${conDatos - conPuesto} sin puesto`}
             />
           </section>
         </div>
@@ -172,7 +175,7 @@ export default function Inicio() {
                   className={`tarjeta-grande tarjeta-puesto${e.activo ? "" : " cerrado"}`}
                 >
                   <span className="nombre-puesto">{e.etiqueta ?? e.nombre}</span>
-                  {e.activo ? (
+                  {e.activo && !ColoresSemaforo.sinDatos(e) ? (
                     <span>
                       <span className="cifra-l">{e.libres}</span>
                       <span className="suave"> {e.libres === 1 ? "libre" : "libres"}</span>

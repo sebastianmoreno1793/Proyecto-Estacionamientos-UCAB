@@ -10,6 +10,7 @@
 // nuevo y avisa a quien esté suscrito.
 import { ClienteAppBase } from "../conexion_app/ClienteAppBase.js";
 import { GeneradorDeEscenarios } from "../escenarios_prueba/GeneradorDeEscenarios.js";
+import { VerificadorDeEscenarios } from "../escenarios_prueba/VerificadorDeEscenarios.js";
 
 export class SimuladorControlador {
   static MAX_REGISTRO = 120; // entradas del registro (como la consola de Postman)
@@ -23,6 +24,7 @@ export class SimuladorControlador {
     placa: "AB123CD",
     registro: [],
     tarea: null, // escenario en curso: { nombre, hechos, total }
+    verificacion: null, // HU 3.3: cómo quedó el campus tras el último escenario { nombre, ok, texto, fallas }
     ordenes: null, // lote de órdenes para el mundo 3D
   });
 
@@ -216,7 +218,7 @@ export class SimuladorControlador {
       return this.#correrTarea(
         "Hora pico de las 10:00 a.m.",
         ids.map((id) => async () => this.#mandarCarro("ENTRADA", id, this.#escenarios.placaAleatoria())),
-        { pausa: 650 },
+        { pausa: 650, verificar: VerificadorDeEscenarios.HORA_PICO },
       );
     },
     finDeClases: () => {
@@ -224,17 +226,19 @@ export class SimuladorControlador {
       return this.#correrTarea(
         "Fin de clases de las 2:00 p.m.",
         ids.map((id) => async () => this.#mandarCarro("SALIDA", id, this.#escenarios.placaAleatoria())),
-        { pausa: 650 },
+        { pausa: 650, verificar: VerificadorDeEscenarios.FIN_DE_CLASES },
       );
     },
     // Llenar y vaciar: cientos de avisos sin animación, directo a la API (como muchos sensores).
     llenar: () =>
       this.#correrTarea("Llenar el campus", GeneradorDeEscenarios.avisosParaLlenar(this.#estado.estacionamientos).map((a) => () => this.#avisoDirecto(a)), {
         enParalelo: 6,
+        verificar: VerificadorDeEscenarios.LLENAR,
       }),
     vaciar: () =>
       this.#correrTarea("Vaciar el campus", GeneradorDeEscenarios.avisosParaVaciar(this.#estado.estacionamientos).map((a) => () => this.#avisoDirecto(a)), {
         enParalelo: 6,
+        verificar: VerificadorDeEscenarios.VACIAR,
       }),
     reiniciar: async () => {
       const r = await this.#api.reiniciar();
@@ -315,13 +319,16 @@ export class SimuladorControlador {
   }
 
   // Corre los pasos de un escenario (de a `enParalelo`, con `pausa` ms entre uno y otro); se puede detener.
-  async #correrTarea(nombre, pasos, { pausa = 0, enParalelo = 1 } = {}) {
+  // verificar (HU 3.3): tipo de escenario para VerificadorDeEscenarios; al terminar, pide el estado a la
+  // app base y anota si el campus quedó como debía.
+  async #correrTarea(nombre, pasos, { pausa = 0, enParalelo = 1, verificar = null } = {}) {
     if (pasos.length === 0) {
       this.#anotar({ clase: "error", texto: `${nombre}: no hay nada que hacer con el estado actual del campus.` });
       return;
     }
     this.#cancelar = false;
-    this.#cambiar({ tarea: { nombre, hechos: 0, total: pasos.length } });
+    const antes = this.#estado.estacionamientos;
+    this.#cambiar({ tarea: { nombre, hechos: 0, total: pasos.length }, verificacion: null });
     let hechos = 0;
     let siguiente = 0;
     const trabajador = async () => {
@@ -339,5 +346,21 @@ export class SimuladorControlador {
       texto: `${this.#cancelar ? "⏹ Detenido" : "🎬 Listo"}: ${nombre} (${hechos} de ${pasos.length})`,
     });
     this.#cambiar({ tarea: null });
+    if (verificar && !this.#cancelar) await this.#verificar(nombre, verificar, antes, hechos);
+  }
+
+  // @HU-3.3 Probar escenarios: hora pico, lleno y vaciado · Aaron
+  // Pide a la app base cómo quedó el campus y lo compara con lo esperado del escenario.
+  async #verificar(nombre, tipo, antes, cantidad) {
+    const r = await this.#api.estacionamientos();
+    if (!r.ok) {
+      this.#anotarLlamada(r);
+      return;
+    }
+    this.#fusionar(r.datos.estacionamientos);
+    const resultado = VerificadorDeEscenarios.verificar(tipo, antes, r.datos.estacionamientos, { cantidad });
+    this.#cambiar({ verificacion: { nombre, ...resultado } });
+    this.#anotar({ clase: resultado.ok ? "ok" : "error", texto: `${nombre}: ${resultado.texto}` });
+    for (const falla of resultado.fallas) this.#anotar({ clase: "error", texto: `   · ${falla}` });
   }
 }
