@@ -1,4 +1,4 @@
-// Extensión «Radar · Historias de usuario» (v1.7.0).
+// Extensión «Radar · Historias de usuario» (v1.8.0).
 // Lee las etiquetas «@HU-x.y Nombre · Responsable — detalle» de los archivos del proyecto y:
 //   1. En el explorador, marca cada archivo con su épica (por ejemplo «9») y, al pasar el mouse,
 //      dice de qué HU es, sin abrirlo.
@@ -329,6 +329,9 @@ function capaDe(ruta) {
   if (/front\//.test(ruta)) {
     return { orden: 5.5, clave: "front_otro", icono: "$(paintcan)", nombre: "Front (estilos/otros)", lado: "Front" };
   }
+  if (/back\/Fabrica\.js$/.test(ruta)) {
+    return { orden: 6.5, clave: "fabrica", icono: "$(circuit-board)", nombre: "Fábrica central (Back)", lado: "Back" };
+  }
   if (/back\/logica\/controladores\//.test(ruta)) {
     return { orden: 7, clave: "ctrl_back", icono: "$(server-process)", nombre: "Controlador (Back)", lado: "Back" };
   }
@@ -414,35 +417,317 @@ async function elegirHUParaSecuencia() {
 }
 
 
-async function buscarClase() {
-  if (clasesPorArchivo.size === 0) await indexarTodo();
-  const items = [];
+
+const SECCIONES_BACK = [
+  {
+    orden: 1,
+    clave: "fabrica",
+    supracomponente: "Núcleo central · back/",
+    titulo: "1. Fábrica central",
+    carpeta: "back/Fabrica.js",
+    descripcion: "Punto de entrada del Back: crea una sola vez cada repositorio, táctica, servicio y controlador y los conecta entre sí.",
+    color: "#f59e0b",
+  },
+  {
+    orden: 2,
+    clave: "ctrl_back",
+    supracomponente: "Supracomponente: Lógica de negocio · back/logica/",
+    titulo: "2. Controladores (Back)",
+    carpeta: "back/logica/controladores/",
+    descripcion: "Reciben cada petición HTTP/SSE de /api, revisan precondiciones (sesión, rol, clave de sensor) y devuelven la respuesta JSON.",
+    color: "#3b82f6",
+  },
+  {
+    orden: 3,
+    clave: "tactica",
+    supracomponente: "Supracomponente: Lógica de negocio · back/logica/",
+    titulo: "3. Tácticas (Seguridad y Disponibilidad)",
+    carpeta: "back/logica/tacticas/",
+    descripcion: "Protegen y vigilan el sistema: autenticación de sensores, control de acceso (sesión/rol), filtro de avisos y monitoreo.",
+    color: "#16a34a",
+  },
+  {
+    orden: 4,
+    clave: "srv_back",
+    supracomponente: "Supracomponente: Lógica de negocio · back/logica/",
+    titulo: "4. Servicios (Reglas de negocio)",
+    carpeta: "back/logica/servicios/",
+    descripcion: "Ejecutan la lógica de negocio de cada HU, coordinan modelos/repositorios y emiten eventos en tiempo real por SSE.",
+    color: "#8b5cf6",
+  },
+  {
+    orden: 5,
+    clave: "dto_back",
+    supracomponente: "Supracomponente: Lógica de negocio · back/logica/",
+    titulo: "5. DTO (Data Transfer Objects)",
+    carpeta: "back/logica/dto/",
+    descripcion: "Dan forma y validan los datos que entran y salen del Back; evitan exponer campos internos o contraseñas.",
+    color: "#06b6d4",
+  },
+  {
+    orden: 6,
+    clave: "modelo",
+    supracomponente: "Supracomponente: Lógica de negocio · back/logica/",
+    titulo: "6. Modelos (Entidades del dominio)",
+    carpeta: "back/logica/modelos/",
+    descripcion: "Entidades del negocio con atributos privados (#) y sus reglas propias (aforo, semáforo, roles, ErrorDeNegocio).",
+    color: "#ec4899",
+  },
+  {
+    orden: 7,
+    clave: "repo",
+    supracomponente: "Supracomponente: Acceso a datos · back/datos/",
+    titulo: "7. Repositorios",
+    carpeta: "back/datos/repositorios/",
+    descripcion: "Única capa que busca y guarda cada modelo en el almacén de datos (Repositorio base + 1 repositorio por entidad).",
+    color: "#10b981",
+  },
+  {
+    orden: 8,
+    clave: "bd",
+    supracomponente: "Supracomponente: Acceso a datos · back/datos/",
+    titulo: "8. Base de datos y datos iniciales",
+    carpeta: "back/datos/basedatos/",
+    descripcion: "AlmacenEnMemoria (persistencia en ejecución) y semillas iniciales (campus, edificios, usuarios y catálogo de pruebas).",
+    color: "#64748b",
+  },
+];
+
+function recolectarClasesOrdenadas() {
+  const porSeccionBack = new Map();
+  SECCIONES_BACK.forEach((s) => porSeccionBack.set(s.clave, []));
+  const rutasApi = [];
+  const frontClases = [];
+
   for (const { uri, clases } of clasesPorArchivo.values()) {
     const rel = rutaCorta(uri);
     const capa = capaDe(rel);
     if (capa.clave === "prueba") continue;
     const hus = husEnCorto(uri);
+    const carpeta = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/") + 1) : rel;
+
     for (const c of clases) {
-      const mets = c.metodos.slice(0, 6).join(", ");
+      const entrada = {
+        nombre: c.nombre,
+        padre: c.padre || "",
+        tipo: c.tipo,
+        metodos: c.metodos || [],
+        rel,
+        archivo: rel.split("/").pop(),
+        carpeta,
+        capa,
+        hus,
+        uri,
+        linea: c.linea,
+      };
+      if (porSeccionBack.has(capa.clave)) {
+        porSeccionBack.get(capa.clave).push(entrada);
+      } else if (capa.clave === "ruta_api") {
+        rutasApi.push(entrada);
+      } else {
+        frontClases.push(entrada);
+      }
+    }
+  }
+
+  // Ordenar cada sección: clases base primero (Controlador, Repositorio, AlmacenEnMemoria), luego alfabético
+  const esBase = (n) => /^(Fabrica|Controlador|Repositorio|AlmacenEnMemoria)$/.test(n);
+  for (const lista of porSeccionBack.values()) {
+    lista.sort((a, b) => Number(esBase(b.nombre)) - Number(esBase(a.nombre)) || a.nombre.localeCompare(b.nombre));
+  }
+  rutasApi.sort((a, b) => a.rel.localeCompare(b.rel));
+  frontClases.sort((a, b) => a.capa.orden - b.capa.orden || a.nombre.localeCompare(b.nombre));
+
+  return { porSeccionBack, rutasApi, frontClases };
+}
+
+async function buscarClase() {
+  if (clasesPorArchivo.size === 0) await indexarTodo();
+  const { porSeccionBack, rutasApi, frontClases } = recolectarClasesOrdenadas();
+  const items = [
+    {
+      label: "$(list-tree) Abrir Mapa Visual Ordenado del Back (Fábrica → Controladores → Tácticas → Servicios → DTO → Modelos → Repos → BD)",
+      description: "Vista completa con carpetas, descripciones y salto al código",
+      detail: "Ideal para ubicar al instante cualquier clase que la profesora señale en el Diagrama de Clases de Entrega 4",
+      accionMapaBack: true,
+    },
+  ];
+
+  for (const sec of SECCIONES_BACK) {
+    const lista = porSeccionBack.get(sec.clave) || [];
+    if (lista.length === 0) continue;
+    items.push(separador(`${sec.titulo} · ${sec.carpeta} (${lista.length})`));
+    for (const c of lista) {
       const hereda = c.padre ? ` extends ${c.padre}` : "";
+      const mets = c.metodos.slice(0, 5).join(", ");
       items.push({
         label: `${c.tipo === "class" ? "$(symbol-class)" : "$(symbol-function)"} ${c.nombre}${hereda}`,
-        description: `${capa.nombre} · ${hus} · ${rel.split("/").pop()}`,
-        detail: `${mets ? `Métodos: ${mets} · ` : ""}${rel}`,
-        orden: capa.orden,
-        nombre: c.nombre,
-        uso: { uri, linea: c.linea },
+        description: `Carpeta: ${sec.carpeta} · ${c.hus}`,
+        detail: `${sec.titulo.replace(/^\d+\.\s*/, "")} — ${mets ? `Métodos: ${mets} · ` : ""}${c.rel}`,
+        uso: { uri: c.uri, linea: c.linea },
       });
     }
   }
-  items.sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre));
+
+  if (rutasApi.length) {
+    items.push(separador(`9. Rutas API (Next.js) · front/app/api/ (${rutasApi.length})`));
+    for (const c of rutasApi) {
+      items.push({
+        label: `$(globe) ${c.nombre} — ${c.rel.replace(/^front\/app\//, "/")}`,
+        description: `Carpeta: ${c.carpeta} · ${c.hus}`,
+        detail: c.rel,
+        uso: { uri: c.uri, linea: c.linea },
+      });
+    }
+  }
+
+  if (frontClases.length) {
+    items.push(separador(`10. Front (Pantallas, Vistas, Controladores, Validadores, Servicios, DTO) (${frontClases.length})`));
+    for (const c of frontClases) {
+      const mets = c.metodos.slice(0, 4).join(", ");
+      items.push({
+        label: `${c.tipo === "class" ? "$(symbol-class)" : "$(symbol-function)"} ${c.nombre}`,
+        description: `${c.capa.nombre} · Carpeta: ${c.carpeta} · ${c.hus}`,
+        detail: `${mets ? `Métodos: ${mets} · ` : ""}${c.rel}`,
+        uso: { uri: c.uri, linea: c.linea },
+      });
+    }
+  }
+
   const elegido = await vscode.window.showQuickPick(items, {
-    title: "Radar · Buscar clase o método del papel (Entrega 4)",
-    placeHolder: "Escribe una clase o método (ej. FiltroDeAvisos, IncidenciaRepositorio, Fabrica, revisar)",
+    title: "Radar · Clases ordenadas del Back y Front (Entrega 4)",
+    placeHolder: "Escribe una clase, carpeta (dto, modelos, repositorios, tacticas) o método (ej. Fabrica, AvisoDTO)",
     matchOnDescription: true,
     matchOnDetail: true,
   });
-  if (elegido && elegido.uso) await abrirEn(elegido.uso.uri, elegido.uso.linea);
+  if (!elegido) return;
+  if (elegido.accionMapaBack) await mostrarMapaBack();
+  else if (elegido.uso) await abrirEn(elegido.uso.uri, elegido.uso.linea);
+}
+
+function renderHtmlMapaBack(porSeccionBack) {
+  const rutaPills = SECCIONES_BACK.map((sec) => {
+    const count = (porSeccionBack.get(sec.clave) || []).length;
+    return `<a class="route-pill" href="#sec-${sec.clave}" style="border-color:${sec.color};">
+      <span class="dot" style="background:${sec.color};"></span>
+      <span>${escaparHtml(sec.titulo)}</span>
+      <span class="cnt">${count}</span>
+    </a>`;
+  }).join('<span class="arrow">→</span>');
+
+  let ultimoSupra = "";
+  const seccionesHtml = SECCIONES_BACK.map((sec) => {
+    const lista = porSeccionBack.get(sec.clave) || [];
+    const supraBanner = sec.supracomponente !== ultimoSupra
+      ? `<div class="supra">${escaparHtml(sec.supracomponente)}</div>`
+      : "";
+    ultimoSupra = sec.supracomponente;
+
+    const cards = lista.map((c) => {
+      const hereda = c.padre ? ` <span class="extends">extends ${escaparHtml(c.padre)}</span>` : "";
+      const mets = c.metodos.slice(0, 6).map((m) => `<code>${escaparHtml(m)}</code>`).join(" ");
+      const searchTxt = `${c.nombre} ${c.padre} ${sec.titulo} ${sec.carpeta} ${c.hus} ${c.metodos.join(" ")} ${c.rel}`.toLowerCase();
+      return `<div class="cls-card" data-search="${escaparHtml(searchTxt)}">
+        <div class="cls-top">
+          <button class="cls-link" data-uri="${escaparHtml(c.uri.toString())}" data-linea="${c.linea}">
+            <strong>${escaparHtml(c.nombre)}</strong>${hereda}
+          </button>
+          <span class="hu-tag">${escaparHtml(c.hus)}</span>
+        </div>
+        <div class="cls-path">Ubicación: <code>${escaparHtml(c.rel)}</code></div>
+        ${mets ? `<div class="cls-mets">${mets}</div>` : ""}
+      </div>`;
+    }).join("");
+
+    return `${supraBanner}
+      <section class="sec-box" id="sec-${sec.clave}" style="border-left: 5px solid ${sec.color};">
+        <div class="sec-head">
+          <div>
+            <h2>${escaparHtml(sec.titulo)} <span class="sec-cnt">(${lista.length} archivo${lista.length === 1 ? "" : "s"})</span></h2>
+            <div class="sec-folder">Carpeta: <code>${escaparHtml(sec.carpeta)}</code></div>
+          </div>
+        </div>
+        <p class="sec-desc">${escaparHtml(sec.descripcion)}</p>
+        <div class="cls-grid">${cards || '<span class="muted">Sin clases detectadas en esta carpeta.</span>'}</div>
+      </section>`;
+  }).join("");
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); background: var(--vscode-editor-background); padding: 18px 22px 60px; line-height: 1.5; }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    .sub { color: var(--vscode-descriptionForeground); margin: 0 0 14px; font-size: 0.9rem; }
+    .search-bar { width: 100%; max-width: 560px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); background: var(--vscode-input-background); color: var(--vscode-input-foreground); font-size: 0.92rem; margin-bottom: 14px; }
+    .route-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px; border-radius: 10px; background: var(--vscode-sideBar-background); border: 1px solid var(--vscode-panel-border); margin-bottom: 20px; }
+    .route-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid; text-decoration: none; color: var(--vscode-foreground); font-size: 0.82rem; font-weight: 700; }
+    .route-pill:hover { background: var(--vscode-list-hoverBackground); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .cnt { opacity: 0.75; font-size: 0.76rem; }
+    .arrow { opacity: 0.55; font-weight: 800; }
+    .supra { margin: 22px 0 8px; font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vscode-textLink-foreground); }
+    .sec-box { background: var(--vscode-sideBar-background); border: 1px solid var(--vscode-panel-border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+    .sec-head h2 { margin: 0; font-size: 1.05rem; }
+    .sec-cnt { font-size: 0.85rem; opacity: 0.75; font-weight: 600; }
+    .sec-folder { font-size: 0.83rem; margin-top: 2px; color: var(--vscode-descriptionForeground); }
+    .sec-desc { margin: 8px 0 12px; font-size: 0.89rem; opacity: 0.92; }
+    .cls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+    .cls-card { background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 8px; padding: 10px 12px; }
+    .cls-card.hidden { display: none; }
+    .cls-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+    .cls-link { background: transparent; border: none; padding: 0; color: var(--vscode-textLink-foreground); font-size: 0.93rem; cursor: pointer; text-align: left; }
+    .cls-link:hover { text-decoration: underline; }
+    .extends { font-size: 0.78rem; color: var(--vscode-descriptionForeground); font-weight: 400; }
+    .hu-tag { font-size: 0.74rem; padding: 1px 6px; border-radius: 999px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); white-space: nowrap; }
+    .cls-path { font-size: 0.78rem; color: var(--vscode-descriptionForeground); margin-bottom: 6px; }
+    .cls-mets { display: flex; flex-wrap: wrap; gap: 4px; }
+    code { background: var(--vscode-textCodeBlock-background); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; }
+    .muted { color: var(--vscode-descriptionForeground); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <h1>Mapa Ordenado de Clases del Back (Diagrama de Clases · Entrega 4)</h1>
+  <p class="sub">Orden exacto de arriba hacia abajo: desde <strong>Fábrica central</strong> hasta <strong>Base de datos</strong>. Haz clic en cualquier clase para abrirla en su línea exacta.</p>
+  <input class="search-bar" id="filtro" type="text" placeholder="Filtrar por clase, carpeta (dto, modelos, repositorios, tacticas), método o HU..." />
+  <div class="route-wrap">${rutaPills}</div>
+  ${seccionesHtml}
+  <script>
+    const vscode = acquireVsCodeApi();
+    document.querySelectorAll(.cls-link).forEach(btn => {
+      btn.addEventListener(click, () => {
+        vscode.postMessage({ comando: abrir, uri: btn.dataset.uri, linea: Number(btn.dataset.linea || 0) });
+      });
+    });
+    const input = document.getElementById(filtro);
+    input.addEventListener(input, () => {
+      const q = input.value.trim().toLowerCase();
+      document.querySelectorAll(.cls-card).forEach(card => {
+        const ok = !q || (card.dataset.search || ).includes(q);
+        card.classList.toggle(hidden, !ok);
+      });
+    });
+  </script>
+</body>
+</html>`;
+}
+
+async function mostrarMapaBack() {
+  if (clasesPorArchivo.size === 0) await indexarTodo();
+  const { porSeccionBack } = recolectarClasesOrdenadas();
+  const panel = vscode.window.createWebviewPanel(
+    "radarHUMapaBack",
+    "Mapa de Clases · Back",
+    vscode.ViewColumn.Beside,
+    { enableScripts: true }
+  );
+  panel.webview.html = renderHtmlMapaBack(porSeccionBack);
+  panel.webview.onDidReceiveMessage(async (msg) => {
+    if (msg.comando === "abrir" && msg.uri) {
+      await abrirEn(vscode.Uri.parse(msg.uri), msg.linea || 0);
+    }
+  });
 }
 
 async function mostrarArchivosDe(hu) {
@@ -1367,7 +1652,7 @@ function actualizarBarra() {
   const hus = editor ? husDe(editor.document.uri) : [];
   if (hus.length === 0) {
     barra.text = "$(book) HU";
-    barra.tooltip = "Buscar HU/pantalla (⌘⌥H) · Secuencia (⌘⌥S) · Clase del papel (⌘⌥C)";
+    barra.tooltip = "HU/pantalla (⌘⌥H) · Secuencia gráfica (⌘⌥S) · Clases ordenadas (⌘⌥C) · Mapa Back (⌘⌥B)";
     barra.command = "radarHU.buscar";
   } else {
     barra.text = `$(book) ${hus.map((hu) => `HU ${hu}`).join(" · ")}`;
@@ -1394,6 +1679,7 @@ function activate(context) {
     vscode.commands.registerCommand("radarHU.buscar", buscar),
     vscode.commands.registerCommand("radarHU.secuencia", elegirHUParaSecuencia),
     vscode.commands.registerCommand("radarHU.buscarClase", buscarClase),
+    vscode.commands.registerCommand("radarHU.mapaBack", mostrarMapaBack),
     vscode.commands.registerCommand("radarHU.deEsteArchivo", deEsteArchivo),
     vscode.commands.registerCommand("radarHU.recargar", indexarTodo),
     vscode.window.onDidChangeActiveTextEditor(actualizarBarra),

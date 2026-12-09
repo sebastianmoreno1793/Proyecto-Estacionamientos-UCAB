@@ -1,8 +1,8 @@
 {
   "name": "radar-hu",
   "displayName": "Radar · Historias de usuario",
-  "description": "Muestra a qué HU pertenece cada archivo (@HU-x.y), busca clases/métodos del papel (⌘⌥C), pantallas/fetch/HU (⌘⌥H) y dibuja el Diagrama de Secuencia gráfico UML de cualquier HU (⌘⌥S).",
-  "version": "1.7.0",
+  "description": "Mapa ordenado del Back (⌘⌥B), buscador de clases por carpeta (⌘⌥C), pantallas/fetch/HU (⌘⌥H) y Diagrama de Secuencia UML gráfico (⌘⌥S).",
+  "version": "1.8.0",
   "publisher": "radar-ucab",
   "license": "UNLICENSED",
   "repository": {
@@ -40,6 +40,12 @@
         "icon": "$(symbol-class)"
       },
       {
+        "command": "radarHU.mapaBack",
+        "title": "Ver mapa ordenado de clases del Back (Fábrica → Controladores → Tácticas → Servicios → DTO → Modelos → Repos → BD)",
+        "category": "Radar",
+        "icon": "$(list-tree)"
+      },
+      {
         "command": "radarHU.deEsteArchivo",
         "title": "¿De qué HU es este archivo?",
         "category": "Radar"
@@ -65,6 +71,11 @@
         "command": "radarHU.buscarClase",
         "key": "ctrl+alt+c",
         "mac": "cmd+alt+c"
+      },
+      {
+        "command": "radarHU.mapaBack",
+        "key": "ctrl+alt+b",
+        "mac": "cmd+alt+b"
       }
     ],
     "menus": {
