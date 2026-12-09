@@ -1,8 +1,8 @@
 {
   "name": "radar-hu",
   "displayName": "Radar · Historias de usuario",
-  "description": "Mapa ordenado del Back (⌘⌥B), buscador de clases por carpeta (⌘⌥C), pantallas/fetch/HU (⌘⌥H) y Diagrama de Secuencia UML gráfico (⌘⌥S).",
-  "version": "1.8.0",
+  "description": "Diagrama de Clases UML gráfico interactivo del Back (⌘⌥B) que abre la cadena de archivos en pestañas ordenadas, buscador de clases (⌘⌥C), pantallas/fetch/HU (⌘⌥H) y Diagrama de Secuencia UML gráfico (⌘⌥S).",
+  "version": "1.9.0",
   "publisher": "radar-ucab",
   "license": "UNLICENSED",
   "repository": {

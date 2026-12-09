@@ -1,4 +1,4 @@
-// Extensión «Radar · Historias de usuario» (v1.8.0).
+// Extensión «Radar · Historias de usuario» (v1.9.0).
 // Lee las etiquetas «@HU-x.y Nombre · Responsable — detalle» de los archivos del proyecto y:
 //   1. En el explorador, marca cada archivo con su épica (por ejemplo «9») y, al pasar el mouse,
 //      dice de qué HU es, sin abrirlo.
@@ -115,23 +115,59 @@ function leerClasesYMetodos(texto) {
   const regexFn = /^\s*export\s+(?:default\s+)?(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)/;
   const regexMet = /^\s*(?:static\s+)?(?:async\s+)?([a-zA-Z_#][a-zA-Z0-9_]*)\s*\(([^)]*)\)\s*\{/;
 
+  const imports = [];
+  for (const m of texto.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g)) {
+    for (const sym of m[1].split(",")) {
+      const limpio = sym.trim().split(/\s+as\s+/)[0].trim();
+      if (limpio) imports.push(limpio);
+    }
+  }
+  const ctorParams = [];
+  const ctorM = texto.match(/constructor\s*\(\s*\{([^}]*)\}/);
+  if (ctorM) {
+    for (const p of ctorM[1].split(",")) {
+      const limpio = p.trim().split(/[=:]/)[0].trim();
+      if (limpio) ctorParams.push(limpio);
+    }
+  }
+
   let actual = null;
   lineas.forEach((linea, idx) => {
     const mc = linea.match(regexClase);
     if (mc) {
-      actual = { nombre: mc[1], padre: mc[2] || "", tipo: "class", linea: idx, metodos: [] };
+      actual = {
+        nombre: mc[1],
+        padre: mc[2] || "",
+        tipo: "class",
+        linea: idx,
+        metodos: [],
+        metodosDetalle: [],
+        imports,
+        ctorParams,
+      };
       resultado.push(actual);
       return;
     }
     const mf = linea.match(regexFn);
     if (mf) {
-      resultado.push({ nombre: mf[1], padre: "", tipo: "function", linea: idx, metodos: [`${mf[1]}(${mf[2].trim()})`] });
+      resultado.push({
+        nombre: mf[1],
+        padre: "",
+        tipo: "function",
+        linea: idx,
+        metodos: [`${mf[1]}(${mf[2].trim()})`],
+        metodosDetalle: [{ firma: `${mf[1]}(${mf[2].trim()})`, linea: idx }],
+        imports,
+        ctorParams: [],
+      });
       return;
     }
     if (actual) {
       const mm = linea.match(regexMet);
       if (mm && !ignorar.has(mm[1])) {
-        actual.metodos.push(`${mm[1]}(${mm[2].trim()})`);
+        const firma = `${mm[1]}(${mm[2].trim()})`;
+        actual.metodos.push(firma);
+        actual.metodosDetalle.push({ firma, linea: idx });
       }
     }
   });
@@ -512,6 +548,9 @@ function recolectarClasesOrdenadas() {
         padre: c.padre || "",
         tipo: c.tipo,
         metodos: c.metodos || [],
+        metodosDetalle: c.metodosDetalle || [],
+        imports: c.imports || [],
+        ctorParams: c.ctorParams || [],
         rel,
         archivo: rel.split("/").pop(),
         carpeta,
@@ -605,108 +644,442 @@ async function buscarClase() {
   else if (elegido.uso) await abrirEn(elegido.uso.uri, elegido.uso.linea);
 }
 
+function construirGrafoBack(porSeccionBack) {
+  const porNombre = new Map();
+  const porMinuscula = new Map();
+
+  for (const sec of SECCIONES_BACK) {
+    for (const c of porSeccionBack.get(sec.clave) || []) {
+      const nodo = {
+        ...c,
+        secClave: sec.clave,
+        secTitulo: sec.titulo,
+        secCarpeta: sec.carpeta,
+        secColor: sec.color,
+        secOrden: sec.orden,
+        deps: [],
+      };
+      porNombre.set(c.nombre, nodo);
+      porMinuscula.set(c.nombre.toLowerCase(), c.nombre);
+    }
+  }
+
+  const alias = {
+    eventos: "EventosEnVivoServicio",
+    almacen: "AlmacenEnMemoria",
+    estacionamientos: "EstacionamientoRepositorio",
+    movimientos: "MovimientoRepositorio",
+    rechazos: "AvisoRechazadoRepositorio",
+    incidencias: "IncidenciaRepositorio",
+    edificios: "EdificioRepositorio",
+    usuarios: "UsuarioRepositorio",
+    sesiones: "SesionRepositorio",
+    vehiculos: "VehiculoRepositorio",
+    favoritos: "FavoritoRepositorio",
+    nrcs: "NrcRepositorio",
+    catalogoNrc: "CatalogoNrcRepositorio",
+    lecturas: "LecturaDePlacaRepositorio",
+    filtro: "FiltroDeAvisos",
+    monitor: "MonitorDeSensores",
+    acceso: "ControlDeAcceso",
+    autenticador: "AutenticadorDeSensores",
+    aforo: "AforoServicio",
+    cuenta: "CuentaServicio",
+    vigia: "VigiaDeDatos",
+  };
+
+  for (const nodo of porNombre.values()) {
+    const setDeps = new Set();
+    const agregar = (cand) => {
+      if (!cand || cand === nodo.nombre) return;
+      if (porNombre.has(cand)) { setDeps.add(cand); return; }
+      const low = cand.toLowerCase();
+      if (porMinuscula.has(low) && porMinuscula.get(low) !== nodo.nombre) {
+        setDeps.add(porMinuscula.get(low));
+        return;
+      }
+      if (alias[cand] && porNombre.has(alias[cand]) && alias[cand] !== nodo.nombre) {
+        setDeps.add(alias[cand]);
+      }
+    };
+    if (nodo.padre) agregar(nodo.padre);
+    (nodo.imports || []).forEach(agregar);
+    (nodo.ctorParams || []).forEach(agregar);
+    if (nodo.secClave === "repo" && nodo.nombre !== "Repositorio" && porNombre.has("AlmacenEnMemoria")) {
+      setDeps.add("AlmacenEnMemoria");
+    }
+    nodo.deps = [...setDeps];
+  }
+
+  const cadenas = {};
+  for (const nodo of porNombre.values()) {
+    const visitados = new Set([nodo.nombre]);
+    const cola = [{ nombre: nodo.nombre, nivel: 0 }];
+    while (cola.length > 0) {
+      const { nombre, nivel } = cola.shift();
+      if (nivel >= 2) continue;
+      const cur = porNombre.get(nombre);
+      if (!cur) continue;
+      const maxVecinos = nodo.nombre === "Fabrica" ? 12 : 25;
+      let agregados = 0;
+      for (const dep of cur.deps) {
+        if (dep === "Controlador" || dep === "Repositorio") continue;
+        if (!visitados.has(dep) && agregados < maxVecinos) {
+          visitados.add(dep);
+          cola.push({ nombre: dep, nivel: nivel + 1 });
+          agregados++;
+        }
+      }
+    }
+
+    const lista = [...visitados]
+      .map((n) => porNombre.get(n))
+      .filter(Boolean)
+      .sort((a, b) => {
+        if (a.nombre === nodo.nombre) return -1;
+        if (b.nombre === nodo.nombre) return 1;
+        return a.secOrden - b.secOrden || a.nombre.localeCompare(b.nombre);
+      });
+
+    cadenas[nodo.nombre] = lista.map((x) => ({
+      nombre: x.nombre,
+      padre: x.padre,
+      secTitulo: x.secTitulo,
+      secCarpeta: x.secCarpeta,
+      secColor: x.secColor,
+      rel: x.rel,
+      hus: x.hus,
+      uri: x.uri.toString(),
+      linea: x.linea,
+      metodos: (x.metodosDetalle || []).slice(0, 8),
+    }));
+  }
+
+  return { porNombre, cadenas };
+}
+
+function renderSvgClasesBack(porSeccionBack, grafo) {
+  const colW = 248;
+  const colGap = 22;
+  const boxW = 226;
+  const boxGapY = 12;
+  const padX = 24;
+
+  const columnas = [
+    { id: "col-ctrl", titulo: "Controladores", carpeta: "back/logica/controladores/", color: "#3b82f6", supra: "logica", items: porSeccionBack.get("ctrl_back") || [] },
+    { id: "col-srv", titulo: "Servicios", carpeta: "back/logica/servicios/", color: "#8b5cf6", supra: "logica", items: porSeccionBack.get("srv_back") || [] },
+    { id: "col-tac", titulo: "Tácticas", carpeta: "back/logica/tacticas/", color: "#16a34a", supra: "logica", items: porSeccionBack.get("tactica") || [] },
+    { id: "col-dto", titulo: "DTO", carpeta: "back/logica/dto/", color: "#06b6d4", supra: "logica", items: porSeccionBack.get("dto_back") || [] },
+    { id: "col-mod", titulo: "Modelos", carpeta: "back/logica/modelos/", color: "#ec4899", supra: "logica", items: porSeccionBack.get("modelo") || [] },
+    { id: "col-dat", titulo: "Repositorios y Base de datos", carpeta: "back/datos/", color: "#10b981", supra: "datos", items: [...(porSeccionBack.get("repo") || []), ...(porSeccionBack.get("bd") || [])] },
+  ];
+
+  const W = padX * 2 + columnas.length * colW + (columnas.length - 1) * colGap + 30;
+  const fabricaY = 58;
+  const fabricaH = 92;
+  const fabricaW = 360;
+  const fabricaX = Math.round((W - fabricaW) / 2);
+
+  const supraTopY = fabricaY + fabricaH + 34;
+  const colHeaderY = supraTopY + 34;
+  const cardsStartY = colHeaderY + 42;
+
+  const coords = new Map();
+  let maxColBottom = cardsStartY + 200;
+
+  const fabricaList = porSeccionBack.get("fabrica") || [];
+  if (fabricaList[0]) {
+    coords.set(fabricaList[0].nombre, {
+      x: fabricaX, y: fabricaY, w: fabricaW, h: fabricaH,
+      cx: fabricaX + fabricaW / 2, cy: fabricaY + fabricaH / 2,
+    });
+  }
+
+  const colPos = [];
+  columnas.forEach((col, ci) => {
+    const x = padX + ci * (colW + colGap) + (col.supra === "datos" ? 18 : 0);
+    let cy = cardsStartY;
+    const boxes = [];
+    for (const c of col.items) {
+      const metsVisibles = (c.metodos || []).slice(0, 4);
+      const h = 44 + metsVisibles.length * 14 + 10;
+      const bx = x + Math.floor((colW - boxW) / 2);
+      boxes.push({ c, x: bx, y: cy, w: boxW, h, metsVisibles, color: col.color });
+      coords.set(c.nombre, { x: bx, y: cy, w: boxW, h, cx: bx + boxW / 2, cy: cy + h / 2 });
+      cy += h + boxGapY;
+    }
+    colPos.push({ col, x, bottomY: cy + 10, boxes });
+    if (cy + 20 > maxColBottom) maxColBottom = cy + 20;
+  });
+
+  const H = maxColBottom + 44;
+  const parts = [];
+  parts.push(`<svg id="backSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="background:#ffffff;border-radius:10px;display:block;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">`);
+  parts.push(`<defs>
+    <marker id="depArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="depArrHi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+    </marker>
+  </defs>`);
+
+  parts.push(`<text x="24" y="32" font-size="18" font-weight="800" fill="#0f172a">Diagrama de Clases del Back (Interactivo) — Clic en cualquier clase para abrir su ruta en pestañas</text>`);
+
+  const logX = padX - 8;
+  const logW = 5 * colW + 4 * colGap + 16;
+  const datX = colPos[5].x - 8;
+  const datW = colW + 16;
+  const supraH = maxColBottom - supraTopY;
+
+  parts.push(`<rect x="${logX}" y="${supraTopY}" width="${logW}" height="${supraH}" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6,4"/>`);
+  parts.push(`<text x="${logX + 14}" y="${supraTopY + 22}" font-size="13" font-weight="800" fill="#1e3a8a">Supracomponente: Lógica de negocio [back/logica/]</text>`);
+
+  parts.push(`<rect x="${datX}" y="${supraTopY}" width="${datW}" height="${supraH}" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5" stroke-dasharray="6,4"/>`);
+  parts.push(`<text x="${datX + 12}" y="${supraTopY + 22}" font-size="12.5" font-weight="800" fill="#166534">Acceso a datos [back/datos/]</text>`);
+
+  colPos.forEach(({ col, x }) => {
+    parts.push(`<rect x="${x}" y="${colHeaderY}" width="${colW}" height="${maxColBottom - colHeaderY - 12}" rx="8" fill="#ffffff" stroke="${col.color}" stroke-width="1.3" stroke-opacity="0.65"/>`);
+    parts.push(`<rect x="${x}" y="${colHeaderY}" width="${colW}" height="32" rx="8" fill="${col.color}" fill-opacity="0.14"/>`);
+    parts.push(`<text x="${x + 10}" y="${colHeaderY + 15}" font-size="11.5" font-weight="800" fill="#0f172a">${escaparHtml(col.titulo)} (${col.items.length})</text>`);
+    parts.push(`<text x="${x + 10}" y="${colHeaderY + 28}" font-size="9.5" fill="#475569">${escaparHtml(col.carpeta)}</text>`);
+  });
+
+  parts.push(`<g id="edgesLayer">`);
+  for (const nodo of grafo.porNombre.values()) {
+    if (nodo.nombre === "Fabrica") continue;
+    const a = coords.get(nodo.nombre);
+    if (!a) continue;
+    for (const dep of nodo.deps) {
+      if (dep === "Controlador" || dep === "Repositorio") continue;
+      const b = coords.get(dep);
+      if (!b) continue;
+      const x1 = a.cx < b.cx ? a.x + a.w : (a.cx > b.cx ? a.x : a.cx);
+      const y1 = a.cy;
+      const x2 = a.cx < b.cx ? b.x : (a.cx > b.cx ? b.x + b.w : b.cx);
+      const y2 = b.cy;
+      const mx = Math.round((x1 + x2) / 2);
+      parts.push(`<path class="dep-edge" data-from="${escaparHtml(nodo.nombre)}" data-to="${escaparHtml(dep)}" d="M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="#cbd5e1" stroke-width="1.1" stroke-opacity="0.45" marker-end="url(#depArr)"/>`);
+    }
+  }
+  parts.push(`</g>`);
+
+  if (fabricaList[0]) {
+    const f = fabricaList[0];
+    parts.push(`<g class="cls-svg" data-name="${escaparHtml(f.nombre)}" style="cursor:pointer;">`);
+    parts.push(`<rect class="cls-rect" x="${fabricaX}" y="${fabricaY}" width="${fabricaW}" height="${fabricaH}" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2.4"/>`);
+    parts.push(`<text x="${fabricaX + fabricaW / 2}" y="${fabricaY + 20}" text-anchor="middle" font-size="13" font-weight="800" fill="#78350f">1. Fabrica (clase central · back/Fabrica.js)</text>`);
+    parts.push(`<line x1="${fabricaX}" y1="${fabricaY + 29}" x2="${fabricaX + fabricaW}" y2="${fabricaY + 29}" stroke="#d97706" stroke-width="1"/>`);
+    parts.push(`<text x="${fabricaX + 12}" y="${fabricaY + 47}" font-size="10.5" fill="#1e293b">+ static obtener(): Fabrica · + constructor()</text>`);
+    parts.push(`<text x="${fabricaX + 12}" y="${fabricaY + 63}" font-size="10.5" fill="#1e293b">+ vigilarSensores() · crea repos → tácticas → servicios → ctrl</text>`);
+    parts.push(`<text x="${fabricaX + 12}" y="${fabricaY + 80}" font-size="9.5" font-style="italic" fill="#92400e">Clic para abrir Fabrica.js y ver sus conexiones</text>`);
+    parts.push(`</g>`);
+  }
+
+  colPos.forEach(({ boxes }) => {
+    for (const b of boxes) {
+      const { c, x, y, w, h, metsVisibles, color } = b;
+      const titulo = c.padre ? `${c.nombre} : ${c.padre}` : c.nombre;
+      parts.push(`<g class="cls-svg" data-name="${escaparHtml(c.nombre)}" style="cursor:pointer;">`);
+      parts.push(`<rect class="cls-rect" x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#ffffff" stroke="${color}" stroke-width="1.7"/>`);
+      parts.push(`<rect x="${x}" y="${y}" width="${w}" height="24" rx="6" fill="${color}" fill-opacity="0.14"/>`);
+      parts.push(`<text x="${x + 8}" y="${y + 16}" font-size="11" font-weight="800" fill="#0f172a">${escaparHtml(truncar(titulo, 30))}</text>`);
+      parts.push(`<text x="${x + 8}" y="${y + 36}" font-size="9" fill="#64748b">${escaparHtml(truncar(c.hus, 32))}</text>`);
+      metsVisibles.forEach((m, mi) => {
+        parts.push(`<text x="${x + 8}" y="${y + 50 + mi * 14}" font-size="9.8" fill="#1e293b">+ ${escaparHtml(truncar(m, 31))}</text>`);
+      });
+      parts.push(`</g>`);
+    }
+  });
+
+  parts.push(`</svg>`);
+  return parts.join("\n");
+}
+
 function renderHtmlMapaBack(porSeccionBack) {
+  const grafo = construirGrafoBack(porSeccionBack);
+  const svgDiagrama = renderSvgClasesBack(porSeccionBack, grafo);
+  const cadenasJson = JSON.stringify(grafo.cadenas).replace(/</g, "\\u003c");
+
   const rutaPills = SECCIONES_BACK.map((sec) => {
     const count = (porSeccionBack.get(sec.clave) || []).length;
-    return `<a class="route-pill" href="#sec-${sec.clave}" style="border-color:${sec.color};">
+    return `<span class="route-pill" style="border-color:${sec.color};">
       <span class="dot" style="background:${sec.color};"></span>
       <span>${escaparHtml(sec.titulo)}</span>
       <span class="cnt">${count}</span>
-    </a>`;
+    </span>`;
   }).join('<span class="arrow">→</span>');
-
-  let ultimoSupra = "";
-  const seccionesHtml = SECCIONES_BACK.map((sec) => {
-    const lista = porSeccionBack.get(sec.clave) || [];
-    const supraBanner = sec.supracomponente !== ultimoSupra
-      ? `<div class="supra">${escaparHtml(sec.supracomponente)}</div>`
-      : "";
-    ultimoSupra = sec.supracomponente;
-
-    const cards = lista.map((c) => {
-      const hereda = c.padre ? ` <span class="extends">extends ${escaparHtml(c.padre)}</span>` : "";
-      const mets = c.metodos.slice(0, 6).map((m) => `<code>${escaparHtml(m)}</code>`).join(" ");
-      const searchTxt = `${c.nombre} ${c.padre} ${sec.titulo} ${sec.carpeta} ${c.hus} ${c.metodos.join(" ")} ${c.rel}`.toLowerCase();
-      return `<div class="cls-card" data-search="${escaparHtml(searchTxt)}">
-        <div class="cls-top">
-          <button class="cls-link" data-uri="${escaparHtml(c.uri.toString())}" data-linea="${c.linea}">
-            <strong>${escaparHtml(c.nombre)}</strong>${hereda}
-          </button>
-          <span class="hu-tag">${escaparHtml(c.hus)}</span>
-        </div>
-        <div class="cls-path">Ubicación: <code>${escaparHtml(c.rel)}</code></div>
-        ${mets ? `<div class="cls-mets">${mets}</div>` : ""}
-      </div>`;
-    }).join("");
-
-    return `${supraBanner}
-      <section class="sec-box" id="sec-${sec.clave}" style="border-left: 5px solid ${sec.color};">
-        <div class="sec-head">
-          <div>
-            <h2>${escaparHtml(sec.titulo)} <span class="sec-cnt">(${lista.length} archivo${lista.length === 1 ? "" : "s"})</span></h2>
-            <div class="sec-folder">Carpeta: <code>${escaparHtml(sec.carpeta)}</code></div>
-          </div>
-        </div>
-        <p class="sec-desc">${escaparHtml(sec.descripcion)}</p>
-        <div class="cls-grid">${cards || '<span class="muted">Sin clases detectadas en esta carpeta.</span>'}</div>
-      </section>`;
-  }).join("");
 
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <style>
-    body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); background: var(--vscode-editor-background); padding: 18px 22px 60px; line-height: 1.5; }
-    h1 { margin: 0 0 4px; font-size: 1.35rem; }
-    .sub { color: var(--vscode-descriptionForeground); margin: 0 0 14px; font-size: 0.9rem; }
-    .search-bar { width: 100%; max-width: 560px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); background: var(--vscode-input-background); color: var(--vscode-input-foreground); font-size: 0.92rem; margin-bottom: 14px; }
-    .route-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px; border-radius: 10px; background: var(--vscode-sideBar-background); border: 1px solid var(--vscode-panel-border); margin-bottom: 20px; }
-    .route-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid; text-decoration: none; color: var(--vscode-foreground); font-size: 0.82rem; font-weight: 700; }
-    .route-pill:hover { background: var(--vscode-list-hoverBackground); }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .cnt { opacity: 0.75; font-size: 0.76rem; }
-    .arrow { opacity: 0.55; font-weight: 800; }
-    .supra { margin: 22px 0 8px; font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vscode-textLink-foreground); }
-    .sec-box { background: var(--vscode-sideBar-background); border: 1px solid var(--vscode-panel-border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
-    .sec-head h2 { margin: 0; font-size: 1.05rem; }
-    .sec-cnt { font-size: 0.85rem; opacity: 0.75; font-weight: 600; }
-    .sec-folder { font-size: 0.83rem; margin-top: 2px; color: var(--vscode-descriptionForeground); }
-    .sec-desc { margin: 8px 0 12px; font-size: 0.89rem; opacity: 0.92; }
-    .cls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
-    .cls-card { background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 8px; padding: 10px 12px; }
-    .cls-card.hidden { display: none; }
-    .cls-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-    .cls-link { background: transparent; border: none; padding: 0; color: var(--vscode-textLink-foreground); font-size: 0.93rem; cursor: pointer; text-align: left; }
-    .cls-link:hover { text-decoration: underline; }
-    .extends { font-size: 0.78rem; color: var(--vscode-descriptionForeground); font-weight: 400; }
-    .hu-tag { font-size: 0.74rem; padding: 1px 6px; border-radius: 999px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); white-space: nowrap; }
-    .cls-path { font-size: 0.78rem; color: var(--vscode-descriptionForeground); margin-bottom: 6px; }
-    .cls-mets { display: flex; flex-wrap: wrap; gap: 4px; }
-    code { background: var(--vscode-textCodeBlock-background); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; }
-    .muted { color: var(--vscode-descriptionForeground); font-size: 0.84rem; }
+    body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); background: var(--vscode-editor-background); padding: 14px 18px 40px; line-height: 1.45; }
+    h1 { margin: 0 0 4px; font-size: 1.25rem; }
+    .sub { color: var(--vscode-descriptionForeground); margin: 0 0 10px; font-size: 0.88rem; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .search-bar { flex: 1; min-width: 240px; max-width: 400px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); background: var(--vscode-input-background); color: var(--vscode-input-foreground); font-size: 0.88rem; }
+    .tool-btn { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid var(--vscode-panel-border); border-radius: 6px; padding: 5px 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .tool-btn:hover { background: var(--vscode-button-secondaryHoverBackground); }
+    .primary-btn { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .primary-btn:hover { background: var(--vscode-button-hoverBackground); }
+    .chk-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; cursor: pointer; }
+    .route-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px 10px; border-radius: 8px; background: var(--vscode-sideBar-background); border: 1px solid var(--vscode-panel-border); margin-bottom: 12px; }
+    .route-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1.5px solid; font-size: 0.77rem; font-weight: 700; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .cnt { opacity: 0.7; }
+    .arrow { opacity: 0.5; font-weight: 800; }
+    .chain-panel { background: var(--vscode-sideBar-background); border: 2px solid #f59e0b; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; display: none; }
+    .chain-panel.open { display: block; }
+    .chain-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .chain-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chain-card { background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border); border-radius: 8px; padding: 8px 10px; min-width: 220px; max-width: 310px; }
+    .chain-card.main-cls { border: 2px solid #f59e0b; }
+    .chain-title { font-size: 0.86rem; font-weight: 800; margin-bottom: 2px; cursor: pointer; color: var(--vscode-textLink-foreground); }
+    .chain-title:hover { text-decoration: underline; }
+    .chain-path { font-size: 0.75rem; color: var(--vscode-descriptionForeground); margin-bottom: 5px; word-break: break-all; }
+    .met-btn { background: var(--vscode-textCodeBlock-background); color: var(--vscode-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 2px 6px; font-size: 0.74rem; margin: 2px 3px 2px 0; cursor: pointer; display: inline-block; }
+    .met-btn:hover { border-color: #f59e0b; }
+    .svg-stage { background: #ffffff; border: 2px solid var(--vscode-panel-border); border-radius: 10px; padding: 10px; overflow: auto; max-height: 76vh; }
+    .svg-inner { transform-origin: top left; transition: transform 0.15s ease; display: inline-block; }
+    .cls-svg.dim { opacity: 0.22; }
+    .cls-svg.active .cls-rect { stroke: #ea580c !important; stroke-width: 3.4px !important; fill: #fffbeb !important; }
+    .cls-svg.in-chain .cls-rect { stroke: #f59e0b !important; stroke-width: 2.6px !important; fill: #fefce8 !important; }
+    .dep-edge.hi { stroke: #ea580c !important; stroke-width: 2.4px !important; stroke-opacity: 1 !important; marker-end: url(#depArrHi) !important; }
   </style>
 </head>
 <body>
-  <h1>Mapa Ordenado de Clases del Back (Diagrama de Clases · Entrega 4)</h1>
-  <p class="sub">Orden exacto de arriba hacia abajo: desde <strong>Fábrica central</strong> hasta <strong>Base de datos</strong>. Haz clic en cualquier clase para abrirla en su línea exacta.</p>
-  <input class="search-bar" id="filtro" type="text" placeholder="Filtrar por clase, carpeta (dto, modelos, repositorios, tacticas), método o HU..." />
+  <h1>Diagrama de Clases del Back (Gráfico e Interactivo)</h1>
+  <p class="sub">Haz clic en cualquier clase (ej. <strong>AvisoControlador</strong>) para ver su ruta ordenada, sus métodos clicables y <strong>abrir automáticamente todos sus archivos relacionados en pestañas en orden</strong>.</p>
+
+  <div class="toolbar">
+    <input class="search-bar" id="buscador" type="text" placeholder="Buscar clase en el diagrama (ej. AvisoControlador, Incidencia, DTO)..." />
+    <button class="tool-btn" id="zoomOutBtn">− Alejar</button>
+    <button class="tool-btn" id="zoomResetBtn">100%</button>
+    <button class="tool-btn" id="zoomInBtn">+ Acercar</button>
+    <button class="tool-btn" id="clearSelBtn">Limpiar selección</button>
+    <label class="chk-wrap"><input type="checkbox" id="autoAbrirChk" checked /> Abrir cadena en pestañas al hacer clic</label>
+  </div>
+
   <div class="route-wrap">${rutaPills}</div>
-  ${seccionesHtml}
+
+  <div class="chain-panel" id="chainPanel">
+    <div class="chain-head">
+      <strong id="chainTitle">Ruta seleccionada</strong>
+      <div>
+        <button class="primary-btn" id="openChainBtn">📂 Abrir TODOS los archivos de esta ruta en pestañas (en orden)</button>
+      </div>
+    </div>
+    <div class="chain-list" id="chainList"></div>
+  </div>
+
+  <div class="svg-stage" id="svgStage">
+    <div class="svg-inner" id="svgInner">${svgDiagrama}</div>
+  </div>
+
   <script>
     const vscode = acquireVsCodeApi();
-    document.querySelectorAll(.cls-link).forEach(btn => {
-      btn.addEventListener(click, () => {
-        vscode.postMessage({ comando: abrir, uri: btn.dataset.uri, linea: Number(btn.dataset.linea || 0) });
+    const CADENAS = ${cadenasJson};
+    let zoom = 0.72;
+    let seleccionada = null;
+
+    const svgInner = document.getElementById('svgInner');
+    const aplicarZoom = () => { if (svgInner) svgInner.style.transform = 'scale(' + zoom + ')'; };
+    aplicarZoom();
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => { zoom = Math.min(1.6, +(zoom + 0.12).toFixed(2)); aplicarZoom(); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { zoom = Math.max(0.4, +(zoom - 0.12).toFixed(2)); aplicarZoom(); });
+    document.getElementById('zoomResetBtn').addEventListener('click', () => { zoom = 1; aplicarZoom(); });
+
+    function limpiarSeleccion() {
+      seleccionada = null;
+      document.getElementById('chainPanel').classList.remove('open');
+      document.querySelectorAll('.cls-svg').forEach(el => el.classList.remove('dim', 'active', 'in-chain'));
+      document.querySelectorAll('.dep-edge').forEach(el => el.classList.remove('hi'));
+    }
+
+    document.getElementById('clearSelBtn').addEventListener('click', limpiarSeleccion);
+
+    function seleccionarClase(nombre, dispararApertura) {
+      const cadena = CADENAS[nombre];
+      if (!cadena) return;
+      seleccionada = nombre;
+      const enCadena = new Set(cadena.map(x => x.nombre));
+
+      document.querySelectorAll('.cls-svg').forEach(el => {
+        const n = el.dataset.name;
+        el.classList.remove('dim', 'active', 'in-chain');
+        if (n === nombre) el.classList.add('active');
+        else if (enCadena.has(n)) el.classList.add('in-chain');
+        else el.classList.add('dim');
+      });
+
+      document.querySelectorAll('.dep-edge').forEach(el => {
+        const ok = enCadena.has(el.dataset.from) && enCadena.has(el.dataset.to);
+        el.classList.toggle('hi', ok);
+      });
+
+      document.getElementById('chainTitle').textContent = 'Ruta ordenada desde ' + nombre + ' (' + cadena.length + ' archivo' + (cadena.length === 1 ? '' : 's') + '):';
+      const listEl = document.getElementById('chainList');
+      listEl.innerHTML = '';
+      cadena.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'chain-card' + (idx === 0 ? ' main-cls' : '');
+        const title = document.createElement('div');
+        title.className = 'chain-title';
+        title.textContent = (idx + 1) + '. ' + item.nombre + (item.padre ? ' extends ' + item.padre : '');
+        title.addEventListener('click', () => vscode.postMessage({ comando: 'abrir', uri: item.uri, linea: item.linea }));
+
+        const pathEl = document.createElement('div');
+        pathEl.className = 'chain-path';
+        pathEl.textContent = item.rel + ' · ' + item.hus;
+
+        card.appendChild(title);
+        card.appendChild(pathEl);
+
+        if (item.metodos && item.metodos.length) {
+          const metsWrap = document.createElement('div');
+          item.metodos.forEach(m => {
+            const btn = document.createElement('button');
+            btn.className = 'met-btn';
+            btn.textContent = m.firma;
+            btn.addEventListener('click', () => vscode.postMessage({ comando: 'abrir', uri: item.uri, linea: m.linea }));
+            metsWrap.appendChild(btn);
+          });
+          card.appendChild(metsWrap);
+        }
+        listEl.appendChild(card);
+      });
+
+      document.getElementById('chainPanel').classList.add('open');
+
+      if (dispararApertura && document.getElementById('autoAbrirChk').checked) {
+        vscode.postMessage({
+          comando: 'abrirCadena',
+          archivos: cadena.map(x => ({ uri: x.uri, linea: x.linea, nombre: x.nombre })),
+        });
+      }
+    }
+
+    document.getElementById('openChainBtn').addEventListener('click', () => {
+      if (!seleccionada || !CADENAS[seleccionada]) return;
+      const cadena = CADENAS[seleccionada];
+      vscode.postMessage({
+        comando: 'abrirCadena',
+        archivos: cadena.map(x => ({ uri: x.uri, linea: x.linea, nombre: x.nombre })),
       });
     });
-    const input = document.getElementById(filtro);
-    input.addEventListener(input, () => {
-      const q = input.value.trim().toLowerCase();
-      document.querySelectorAll(.cls-card).forEach(card => {
-        const ok = !q || (card.dataset.search || ).includes(q);
-        card.classList.toggle(hidden, !ok);
-      });
+
+    document.querySelectorAll('.cls-svg').forEach(el => {
+      el.addEventListener('click', () => seleccionarClase(el.dataset.name, true));
+    });
+
+    document.getElementById('buscador').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      if (!q) { limpiarSeleccion(); return; }
+      const match = Object.keys(CADENAS).find(n => n.toLowerCase().includes(q));
+      if (match) seleccionarClase(match, false);
     });
   </script>
 </body>
@@ -718,14 +1091,42 @@ async function mostrarMapaBack() {
   const { porSeccionBack } = recolectarClasesOrdenadas();
   const panel = vscode.window.createWebviewPanel(
     "radarHUMapaBack",
-    "Mapa de Clases · Back",
+    "Diagrama de Clases · Back",
     vscode.ViewColumn.Beside,
-    { enableScripts: true }
+    { enableScripts: true, retainContextWhenHidden: true }
   );
   panel.webview.html = renderHtmlMapaBack(porSeccionBack);
   panel.webview.onDidReceiveMessage(async (msg) => {
     if (msg.comando === "abrir" && msg.uri) {
-      await abrirEn(vscode.Uri.parse(msg.uri), msg.linea || 0);
+      const editor = await vscode.window.showTextDocument(vscode.Uri.parse(msg.uri), {
+        viewColumn: vscode.ViewColumn.One,
+        preview: false,
+      });
+      const pos = new vscode.Position(msg.linea || 0, 0);
+      editor.selection = new vscode.Selection(pos, pos);
+      editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
+    } else if (msg.comando === "abrirCadena" && Array.isArray(msg.archivos) && msg.archivos.length) {
+      const lista = msg.archivos.slice(0, 10);
+      for (const a of lista) {
+        const ed = await vscode.window.showTextDocument(vscode.Uri.parse(a.uri), {
+          viewColumn: vscode.ViewColumn.One,
+          preview: false,
+          preserveFocus: true,
+        });
+        const pos = new vscode.Position(a.linea || 0, 0);
+        ed.selection = new vscode.Selection(pos, pos);
+        ed.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
+      }
+      const principal = lista[0];
+      const ed0 = await vscode.window.showTextDocument(vscode.Uri.parse(principal.uri), {
+        viewColumn: vscode.ViewColumn.One,
+        preview: false,
+        preserveFocus: false,
+      });
+      const pos0 = new vscode.Position(principal.linea || 0, 0);
+      ed0.selection = new vscode.Selection(pos0, pos0);
+      ed0.revealRange(new vscode.Range(pos0, pos0), vscode.TextEditorRevealType.InCenter);
+      vscode.window.showInformationMessage(`Abiertos ${lista.length} archivos en orden desde ${principal.nombre}.`);
     }
   });
 }
