@@ -1,4 +1,4 @@
-// Extensión «Radar · Historias de usuario» (v1.5.0).
+// Extensión «Radar · Historias de usuario» (v1.6.0).
 // Lee las etiquetas «@HU-x.y Nombre · Responsable — detalle» de los archivos del proyecto y:
 //   1. En el explorador, marca cada archivo con su épica (por ejemplo «9») y, al pasar el mouse,
 //      dice de qué HU es, sin abrirlo.
@@ -17,6 +17,7 @@ const EXCLUIR = "{**/node_modules/**,**/.next/**,**/.git/**,**/herramientas/rada
 let historias = new Map();
 let porArchivo = new Map();
 let pantallas = new Map();
+let clasesPorArchivo = new Map();
 
 const ETIQUETA_PANTALLA = /@PANTALLA[ \t]+(.+?)[ \t]*(?:\*\/|\}|$)/;
 const ETIQUETA_FETCH = /@FETCH[ \t]+(.+?)[ \t]*(?:\*\/|\}|$)/;
@@ -105,6 +106,38 @@ function indexarPantallas(uri, texto) {
   }
 }
 
+
+function leerClasesYMetodos(texto) {
+  const resultado = [];
+  const lineas = texto.split("\n");
+  const ignorar = new Set(["constructor", "if", "for", "while", "switch", "catch", "function", "return"]);
+  const regexClase = /^\s*(?:export\s+)?(?:default\s+)?class\s+([A-Za-z0-9_]+)(?:\s+extends\s+([A-Za-z0-9_]+))?/;
+  const regexFn = /^\s*export\s+(?:default\s+)?(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)/;
+  const regexMet = /^\s*(?:static\s+)?(?:async\s+)?([a-zA-Z_#][a-zA-Z0-9_]*)\s*\(([^)]*)\)\s*\{/;
+
+  let actual = null;
+  lineas.forEach((linea, idx) => {
+    const mc = linea.match(regexClase);
+    if (mc) {
+      actual = { nombre: mc[1], padre: mc[2] || "", tipo: "class", linea: idx, metodos: [] };
+      resultado.push(actual);
+      return;
+    }
+    const mf = linea.match(regexFn);
+    if (mf) {
+      resultado.push({ nombre: mf[1], padre: "", tipo: "function", linea: idx, metodos: [`${mf[1]}(${mf[2].trim()})`] });
+      return;
+    }
+    if (actual) {
+      const mm = linea.match(regexMet);
+      if (mm && !ignorar.has(mm[1])) {
+        actual.metodos.push(`${mm[1]}(${mm[2].trim()})`);
+      }
+    }
+  });
+  return resultado;
+}
+
 async function indexarArchivo(uri) {
   quitarArchivo(uri);
   let texto;
@@ -113,6 +146,8 @@ async function indexarArchivo(uri) {
   } catch {
     return;
   }
+  const clasesDetectadas = leerClasesYMetodos(texto);
+  if (clasesDetectadas.length > 0) clasesPorArchivo.set(uri.toString(), { uri, clases: clasesDetectadas });
   if (texto.includes("@PANTALLA")) indexarPantallas(uri, texto);
   if (texto.includes("@FETCH")) for (const f of leerFetch(texto)) fetches.push({ ...f, uri });
   if (!texto.includes("@HU-")) return;
@@ -130,6 +165,7 @@ async function indexarArchivo(uri) {
 
 function quitarArchivo(uri) {
   const clave = uri.toString();
+  clasesPorArchivo.delete(clave);
   fetches = fetches.filter((f) => f.uri.toString() !== clave);
   for (const [nombre, p] of pantallas) {
     p.usos = p.usos.filter((u) => u.uri.toString() !== clave);
@@ -162,6 +198,7 @@ async function indexarTodo() {
   porArchivo = new Map();
   pantallas = new Map();
   fetches = [];
+  clasesPorArchivo = new Map();
   const uris = await vscode.workspace.findFiles(ARCHIVOS, EXCLUIR);
   await Promise.all([leerMapa(), ...uris.map(indexarArchivo)]);
   cambioDecoraciones.fire(undefined);
@@ -374,6 +411,38 @@ async function elegirHUParaSecuencia() {
     matchOnDetail: true,
   });
   if (elegida) await mostrarSecuenciaDe(elegida.hu);
+}
+
+
+async function buscarClase() {
+  if (clasesPorArchivo.size === 0) await indexarTodo();
+  const items = [];
+  for (const { uri, clases } of clasesPorArchivo.values()) {
+    const rel = rutaCorta(uri);
+    const capa = capaDe(rel);
+    if (capa.clave === "prueba") continue;
+    const hus = husEnCorto(uri);
+    for (const c of clases) {
+      const mets = c.metodos.slice(0, 6).join(", ");
+      const hereda = c.padre ? ` extends ${c.padre}` : "";
+      items.push({
+        label: `${c.tipo === "class" ? "$(symbol-class)" : "$(symbol-function)"} ${c.nombre}${hereda}`,
+        description: `${capa.nombre} · ${hus} · ${rel.split("/").pop()}`,
+        detail: `${mets ? `Métodos: ${mets} · ` : ""}${rel}`,
+        orden: capa.orden,
+        nombre: c.nombre,
+        uso: { uri, linea: c.linea },
+      });
+    }
+  }
+  items.sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre));
+  const elegido = await vscode.window.showQuickPick(items, {
+    title: "Radar · Buscar clase o método del papel (Entrega 4)",
+    placeHolder: "Escribe una clase o método (ej. FiltroDeAvisos, IncidenciaRepositorio, Fabrica, revisar)",
+    matchOnDescription: true,
+    matchOnDetail: true,
+  });
+  if (elegido && elegido.uso) await abrirEn(elegido.uso.uri, elegido.uso.linea);
 }
 
 async function mostrarArchivosDe(hu) {
@@ -655,6 +724,99 @@ async function construirSecuenciaDe(hu) {
     alternos.push(`ErrorDeNegocio en Back (estadosPorMotivo): ${[...motivosError].join(" · ")}.`);
   }
 
+
+  // Versión Hoja y Lápiz (6-8 cajas limpias UML para dibujar en 2 minutos frente a la profesora)
+  const elegirPrimero = (claves) => nodos.find((n) => claves.includes(n.capa.clave));
+  const nPantalla = elegirPrimero(["pantalla", "vista"]);
+  const nCtrlFront = elegirPrimero(["ctrl_front"]);
+  const nValidador = elegirPrimero(["validador"]);
+  const nSrvFront = elegirPrimero(["srv_front"]);
+  const nRutaApi = elegirPrimero(["ruta_api"]);
+  const nCtrlBack = elegirPrimero(["ctrl_back"]);
+  const nTactica = elegirPrimero(["tactica"]);
+  const nSrvBack = elegirPrimero(["srv_back"]);
+  const nModelo = elegirPrimero(["modelo"]);
+  const nRepo = elegirPrimero(["repo"]);
+  const nDtoBack = elegirPrimero(["dto_back"]);
+
+  const cajasLapiz = [actor];
+  const pasosLapiz = [];
+  let prevL = actor;
+
+  const pushLapiz = (hacia, texto) => {
+    if (!cajasLapiz.includes(hacia)) cajasLapiz.push(hacia);
+    pasosLapiz.push({ num: pasosLapiz.length + 1, desde: prevL, hacia, texto });
+    prevL = hacia;
+  };
+
+  if (nPantalla) {
+    pushLapiz(nPantalla.clase, `Inicia acción en pantalla (${nPantalla.detalle || nPantalla.archivo})`);
+  }
+  if (nCtrlFront) {
+    const notaVal = nValidador ? ` + valida con ${nValidador.clase}` : "";
+    pushLapiz(nCtrlFront.clase + " (Front)", `${nCtrlFront.metodos[0] || "ejecutar()"}${notaVal}`);
+  }
+  if (nSrvFront) {
+    const rutaTxt = [...rutasHTTP][0] || "fetch /api/...";
+    pushLapiz(nSrvFront.clase + " (HTTP)", `${rutaTxt}`);
+  }
+  if (nCtrlBack || nRutaApi) {
+    const nombreCB = nCtrlBack ? nCtrlBack.clase + " (Back)" : nRutaApi.clase;
+    const notaSec = requiereAdmin ? " [revisa sesión + rol admin]" : requiereSesion ? " [revisa sesión]" : requiereSensor ? " [revisa clave sensor]" : "";
+    pushLapiz(nombreCB, `${nCtrlBack?.metodos[0] || [...rutasHTTP][0] || "recibir(peticion)"}${notaSec}`);
+  }
+  if (nTactica) {
+    pasosLapiz.push({
+      num: pasosLapiz.length + 1,
+      desde: prevL,
+      hacia: nTactica.clase,
+      texto: `Verifica táctica: ${nTactica.metodos[0] || nTactica.detalle || "validar()"}`,
+    });
+    if (!cajasLapiz.includes(nTactica.clase)) cajasLapiz.push(nTactica.clase);
+  }
+  if (nSrvBack) {
+    const notaMod = nModelo ? ` (usa modelo ${nModelo.clase})` : "";
+    pushLapiz(nSrvBack.clase + " (Back)", `${nSrvBack.metodos[0] || "procesar()"}${notaMod}`);
+  }
+  if (nRepo) {
+    pushLapiz(`${nRepo.clase} / AlmacenEnMemoria`, `Lee o guarda registro (${nRepo.metodos[0] || "guardar/buscar"})`);
+  }
+  if (emiteSSE) {
+    const evs = [...eventosSSE].join(", ");
+    if (!cajasLapiz.includes("EventosEnVivoServicio (SSE)")) cajasLapiz.push("EventosEnVivoServicio (SSE)");
+    pasosLapiz.push({
+      num: pasosLapiz.length + 1,
+      desde: nSrvBack ? nSrvBack.clase + " (Back)" : prevL,
+      hacia: "EventosEnVivoServicio (SSE)",
+      texto: `emitir(${evs || "EVENTO"}) → actualiza pantallas conectadas`,
+    });
+  }
+  if (nCtrlBack) {
+    const destinoResp = nPantalla ? nPantalla.clase : actor;
+    pasosLapiz.push({
+      num: pasosLapiz.length + 1,
+      desde: nCtrlBack.clase + " (Back)",
+      hacia: destinoResp,
+      texto: `Respuesta JSON (${nDtoBack ? nDtoBack.clase + ".desdeModelo()" : "DTO"}) → actualiza UI`,
+    });
+  }
+
+  // Guion rápido (3 frases para responder con seguridad)
+  const guion = [
+    `<strong>Qué hace:</strong> ${queHace.get(hu) || h.nombre}.`,
+    `<strong>Recorrido principal:</strong> entra por <code>${nPantalla ? nPantalla.clase : actor}</code>${nCtrlFront ? ` → <code>${nCtrlFront.clase}</code>` : ""}${[...rutasHTTP][0] ? ` → <code>${[...rutasHTTP][0]}</code>` : ""}${nCtrlBack ? ` → <code>${nCtrlBack.clase}</code>` : ""}${nSrvBack ? ` → <code>${nSrvBack.clase}</code>` : ""}${nRepo ? ` → <code>${nRepo.clase}</code> → <code>AlmacenEnMemoria</code>` : ""}.`,
+    `<strong>Validación y errores:</strong> ${nValidador ? `en Front valida <code>${nValidador.clase}</code>; ` : ""}${requiereAdmin ? "en Back exige sesión y rol administrador (401/403); " : requiereSesion ? "en Back exige sesión vigente (401); " : requiereSensor ? "en Back exige clave de sensor (401); " : ""}${motivosError.size ? `errores de negocio mapeados en <code>estadosPorMotivo()</code>.` : "devuelve DTO limpio sin datos sensibles."}`,
+  ];
+
+  // Mermaid limpio (Hoja y Lápiz)
+  const aliasL = (nombre) => (nombre === actor ? "A" : nombre.replace(/[^A-Za-z0-9_]/g, "_"));
+  const mermaidLapiz = [
+    "sequenceDiagram",
+    `    actor A as ${actor}`,
+    ...cajasLapiz.slice(1).map((c) => `    participant ${aliasL(c)} as ${c}`),
+    ...pasosLapiz.map((p) => `    ${aliasL(p.desde)} ->> ${aliasL(p.hacia)}: ${p.num}. ${p.texto.replace(/:/g, " -").slice(0, 95)}`),
+  ].join("\n");
+
   // Texto Mermaid listo para copiar
   const aliasId = (nombre) => (nombre === actor ? "A" : nombre.replace(/[^A-Za-z0-9_]/g, "_"));
   const mermaidLineas = [
@@ -675,11 +837,24 @@ async function construirSecuenciaDe(hu) {
     pasos,
     alternos,
     pruebas,
+    cajasLapiz,
+    pasosLapiz,
+    guion,
+    mermaidLapiz,
     mermaid: mermaidLineas.join("\n"),
   };
 }
 
 function renderHtmlSecuencia(data) {
+
+  const guionHtml = (data.guion || []).map((g) => `<li>${g}</li>`).join("");
+  const pillsLapiz = (data.cajasLapiz || [])
+    .map((p, i) => `<span class="pill pill-lapiz"><span class="idx">${i + 1}</span> ${escaparHtml(p)}</span>`)
+    .join('<span class="arrow">→</span>');
+  const pasosLapizHtml = (data.pasosLapiz || [])
+    .map((p) => `<li><strong>${p.num}. ${escaparHtml(p.desde)} → ${escaparHtml(p.hacia)}:</strong> ${escaparHtml(p.texto)}</li>`)
+    .join("");
+
   const pillsParticipantes = data.participantes
     .map((p, i) => `<span class="pill"><span class="idx">${i + 1}</span> ${escaparHtml(p)}</span>`)
     .join('<span class="arrow">→</span>');
@@ -760,6 +935,13 @@ function renderHtmlSecuencia(data) {
     .file-tag, .muted { color: var(--vscode-descriptionForeground); font-size: 0.84rem; }
     .alt-box { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 8px; padding: 10px 14px; }
     .alt-box ul { margin: 4px 0 0; padding-left: 18px; }
+    .guion-box { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; padding: 12px 15px; margin-bottom: 16px; }
+    .guion-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .guion-box li { margin-bottom: 5px; font-size: 0.92rem; }
+    .lapiz-box { background: rgba(250, 204, 21, 0.08); border: 2px solid rgba(250, 204, 21, 0.45); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; }
+    .lapiz-box ol { margin: 8px 0 10px; padding-left: 20px; }
+    .lapiz-box li { margin-bottom: 6px; font-size: 0.92rem; }
+    .pill-lapiz { background: rgba(250, 204, 21, 0.22); color: inherit; border: 1px solid rgba(250, 204, 21, 0.6); }
     pre { background: var(--vscode-textCodeBlock-background); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.82rem; }
     .copy-btn { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; margin-bottom: 8px; }
     .copy-btn:hover { background: var(--vscode-button-hoverBackground); }
@@ -772,7 +954,19 @@ function renderHtmlSecuencia(data) {
   <div class="meta">Responsable: <strong>${escaparHtml(data.responsable || "Equipo")}</strong> · Actor principal: <strong>${escaparHtml(data.actor)}</strong></div>
   ${data.resumen ? `<div class="resumen"><strong>Qué hace:</strong> ${escaparHtml(data.resumen)}</div>` : ""}
 
-  <h2>1. Cajas de arriba del Diagrama de Secuencia (izquierda → derecha)</h2>
+  <div class="guion-box">
+    <strong>Cómo explicarlo con seguridad (20 segundos):</strong>
+    <ul>${guionHtml}</ul>
+  </div>
+
+  <div class="lapiz-box">
+    <h2 style="margin-top:0; border:none;">✏️ Versión Hoja y Lápiz (para dibujar en 2 minutos · ${data.cajasLapiz.length} cajas)</h2>
+    <div class="participants">${pillsLapiz}</div>
+    <ol>${pasosLapizHtml}</ol>
+    <button class="copy-btn" id="copyLapizBtn">Copiar Mermaid limpio (Hoja y Lápiz)</button>
+  </div>
+
+  <h2>1. Detalle completo: todas las cajas y archivos (izquierda → derecha)</h2>
   <div class="participants">${pillsParticipantes}</div>
   <div><strong>Rutas HTTP:</strong> ${rutasHtml}</div>
 
@@ -788,6 +982,7 @@ function renderHtmlSecuencia(data) {
   <h2>5. Plantilla Mermaid (copiar y pegar)</h2>
   <button class="copy-btn" id="copyBtn">Copiar diagrama Mermaid</button>
   <pre id="mermaidCode">${escaparHtml(data.mermaid)}</pre>
+  <pre id="mermaidLapizCode" style="display:none;">${escaparHtml(data.mermaidLapiz)}</pre>
 
   <script>
     const vscode = acquireVsCodeApi();
@@ -795,6 +990,10 @@ function renderHtmlSecuencia(data) {
       btn.addEventListener('click', () => {
         vscode.postMessage({ comando: 'abrir', uri: btn.dataset.uri, linea: Number(btn.dataset.linea) });
       });
+    });
+    document.getElementById('copyLapizBtn').addEventListener('click', () => {
+      const texto = document.getElementById('mermaidLapizCode').textContent;
+      vscode.postMessage({ comando: 'copiar', texto });
     });
     document.getElementById('copyBtn').addEventListener('click', () => {
       const texto = document.getElementById('mermaidCode').textContent;
@@ -865,7 +1064,7 @@ function actualizarBarra() {
   const hus = editor ? husDe(editor.document.uri) : [];
   if (hus.length === 0) {
     barra.text = "$(book) HU";
-    barra.tooltip = "Buscar una pantalla, fetch, HU (⌘⌥H) o camino de secuencia (⌘⌥S)";
+    barra.tooltip = "Buscar HU/pantalla (⌘⌥H) · Secuencia (⌘⌥S) · Clase del papel (⌘⌥C)";
     barra.command = "radarHU.buscar";
   } else {
     barra.text = `$(book) ${hus.map((hu) => `HU ${hu}`).join(" · ")}`;
@@ -891,6 +1090,7 @@ function activate(context) {
     vscode.window.registerFileDecorationProvider(decoraciones),
     vscode.commands.registerCommand("radarHU.buscar", buscar),
     vscode.commands.registerCommand("radarHU.secuencia", elegirHUParaSecuencia),
+    vscode.commands.registerCommand("radarHU.buscarClase", buscarClase),
     vscode.commands.registerCommand("radarHU.deEsteArchivo", deEsteArchivo),
     vscode.commands.registerCommand("radarHU.recargar", indexarTodo),
     vscode.window.onDidChangeActiveTextEditor(actualizarBarra),

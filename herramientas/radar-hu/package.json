@@ -1,8 +1,8 @@
 {
   "name": "radar-hu",
   "displayName": "Radar · Historias de usuario",
-  "description": "Muestra a qué HU pertenece cada archivo del Radar (@HU-x.y), busca pantallas/fetch/HU y genera el camino paso a paso para dibujar el Diagrama de Secuencia.",
-  "version": "1.5.0",
+  "description": "Muestra a qué HU pertenece cada archivo (@HU-x.y), busca clases/métodos del papel (⌘⌥C), pantallas/fetch/HU (⌘⌥H) y genera el camino para Diagrama de Secuencia en hoja y lápiz o detallado (⌘⌥S).",
+  "version": "1.6.0",
   "publisher": "radar-ucab",
   "license": "UNLICENSED",
   "repository": {
@@ -29,9 +29,15 @@
       },
       {
         "command": "radarHU.secuencia",
-        "title": "Ver camino para Diagrama de Secuencia de una HU",
+        "title": "Ver camino para Diagrama de Secuencia de una HU (Hoja y Lápiz + Detalle)",
         "category": "Radar",
         "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "radarHU.buscarClase",
+        "title": "Buscar una clase o método del diagrama de papel (Entrega 4)",
+        "category": "Radar",
+        "icon": "$(symbol-class)"
       },
       {
         "command": "radarHU.deEsteArchivo",
@@ -40,7 +46,7 @@
       },
       {
         "command": "radarHU.recargar",
-        "title": "Volver a leer las etiquetas @HU, @PANTALLA y @FETCH",
+        "title": "Volver a leer las etiquetas @HU, @PANTALLA, @FETCH y clases",
         "category": "Radar"
       }
     ],
@@ -54,6 +60,11 @@
         "command": "radarHU.secuencia",
         "key": "ctrl+alt+s",
         "mac": "cmd+alt+s"
+      },
+      {
+        "command": "radarHU.buscarClase",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c"
       }
     ],
     "menus": {
